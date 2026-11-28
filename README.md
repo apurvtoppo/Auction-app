@@ -33,6 +33,11 @@ python -m app.seed_demo --reset   # delete the demo auction and build it again
 
 It creates 1 auctioneer, 3 bidders and 1 spectator, plus 10 players in tiers A/B/C and 3 teams. Logins and a step-by-step walk through SPEC.md section 10 are in [`docs/DRESS_REHEARSAL.md`](docs/DRESS_REHEARSAL.md). `sample_data/rehearsal_players.xlsx` is a 100-row import file with a few deliberate mistakes, so the validation report has something to show.
 
+## Public test link
+
+`Dockerfile` builds the whole app into one container and `render.yaml` deploys it to Render's
+free plan. Steps, logins and the production safety checks are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 ## Tests and lint
 
 ```bash

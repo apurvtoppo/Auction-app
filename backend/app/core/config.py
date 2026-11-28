@@ -4,13 +4,22 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+DEFAULT_JWT_SECRET = "dev-only-insecure-secret-change-me-before-deploying"
+# PINs that are public (the old default and the demo logins), so never valid for a public admin.
+UNSAFE_ADMIN_PINS = frozenset({"1234", "0000", "2222", "3331", "3332", "3333", "4444"})
+
 
 class Settings(BaseSettings):
     """Runtime configuration. Secrets come from `.env`, never from code."""
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    jwt_secret: str = "dev-only-insecure-secret-change-me-before-deploying"
+    # "production" turns on the safety checks below; anything else is local development.
+    app_env: str = "development"
+    # Folder with the built frontend (index.html). Empty means the API serves no pages.
+    frontend_dist: str = ""
+
+    jwt_secret: str = DEFAULT_JWT_SECRET
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 720
     database_url: str = "sqlite:///./auction.db"
@@ -22,6 +31,17 @@ class Settings(BaseSettings):
 
     login_max_failures: int = 5
     login_lockout_seconds: int = 300
+
+    def production_problems(self) -> list[str]:
+        """Return the settings that make a public deployment unsafe (empty when fine)."""
+        if self.app_env.lower() != "production":
+            return []
+        problems = []
+        if self.jwt_secret == DEFAULT_JWT_SECRET or len(self.jwt_secret) < 32:
+            problems.append("JWT_SECRET must be set to a random value of at least 32 characters")
+        if self.admin_pin in UNSAFE_ADMIN_PINS:
+            problems.append("ADMIN_PIN must be set to a private PIN, not a default or demo one")
+        return problems
 
     @property
     def cors_origin_list(self) -> list[str]:
