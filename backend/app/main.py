@@ -1,0 +1,52 @@
+"""FastAPI entry point."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.core.config import get_settings
+from app.core.db import init_db
+from app.routers import auth, health, users
+from app.services.errors import ServiceError
+
+API_PREFIX = "/api/v1"
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    init_db()
+    yield
+
+
+def create_app() -> FastAPI:
+    """Build the app: routers, CORS and error handlers."""
+    app = FastAPI(title="Mock Auction API", version="0.1.0", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=get_settings().cors_origin_list,
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    @app.exception_handler(ServiceError)
+    async def _service_error(_req: Request, exc: ServiceError) -> JSONResponse:
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation_error(_req: Request, exc: RequestValidationError) -> JSONResponse:
+        first = exc.errors()[0] if exc.errors() else {}
+        field = ".".join(str(p) for p in first.get("loc", [])[1:]) or "request"
+        message = f"{field}: {first.get('msg', 'Invalid input')}"
+        return JSONResponse(status_code=422, content={"detail": message})
+
+    for router in (health.router, auth.router, users.router):
+        app.include_router(router, prefix=API_PREFIX)
+    return app
+
+
+app = create_app()
