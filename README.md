@@ -40,3 +40,13 @@ ruff check backend && npm --prefix frontend run lint
 | GET | `/api/v1/auth/me` | logged in |
 | GET / POST | `/api/v1/users` | admin |
 | PUT | `/api/v1/users/{id}/roles` | admin |
+| GET / POST | `/api/v1/auctions` | admin (create a draft auction, optional tier limits) |
+| GET | `/api/v1/auctions/{id}` | admin |
+| GET / POST | `/api/v1/auctions/{id}/players` | admin |
+| PATCH / DELETE | `/api/v1/auctions/{id}/players/{player_id}` | admin (edit tier, base points, captain flag...) |
+| GET | `/api/v1/imports/template` | admin (template .xlsx with sample players) |
+| POST | `/api/v1/auctions/{id}/imports` | admin (upload .xlsx/.csv, max 5 MB: preview of first 20 rows + mapping guess) |
+| POST | `/api/v1/auctions/{id}/imports/{import_id}/validate` | admin (column mapping in, validation report out; saves nothing) |
+| POST | `/api/v1/auctions/{id}/imports/{import_id}/confirm` | admin (save valid rows, `append` or `replace` (draft only), optionally keeping chosen duplicates) |
+
+Sample files are in `sample_data/`: `template.xlsx` and a 100-player `sample_players.csv`.

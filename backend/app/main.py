@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.core.db import init_db
-from app.routers import auth, health, users
+from app.routers import auctions, auth, health, imports, users
 from app.services.errors import ServiceError
 
 API_PREFIX = "/api/v1"
@@ -44,7 +44,7 @@ def create_app() -> FastAPI:
         message = f"{field}: {first.get('msg', 'Invalid input')}"
         return JSONResponse(status_code=422, content={"detail": message})
 
-    for router in (health.router, auth.router, users.router):
+    for router in (health.router, auth.router, users.router, auctions.router, imports.router):
         app.include_router(router, prefix=API_PREFIX)
     return app
 

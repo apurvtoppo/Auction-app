@@ -1,0 +1,101 @@
+Name,Category,Tier,Base Points,Captain,Country,Age
+Chen Patel,Bowler,A,220,Yes,New Zealand,22
+Aarav Brown,Batter,A,210,Yes,India,25
+Emma Cole,Wicket-keeper,A,220,Yes,England,27
+Quinn Patel,All-rounder,A,210,Yes,South Africa,22
+Isha Cole,Wicket-keeper,A,200,No,South Africa,34
+Kiran Li,All-rounder,A,210,No,India,23
+Mo Shah,All-rounder,A,200,No,Sri Lanka,27
+Priya Sato,Bowler,A,210,No,New Zealand,19
+Ben Ruiz,All-rounder,A,200,No,England,36
+George Brown,All-rounder,A,200,No,Sri Lanka,21
+Mo Cole,All-rounder,A,220,No,New Zealand,30
+Isha Mensah,All-rounder,A,200,No,England,36
+Aarav Mensah,All-rounder,A,220,No,Sri Lanka,26
+George Sato,Bowler,A,220,No,England,31
+Hana Khan,Bowler,A,220,No,England,35
+Aarav Ruiz,All-rounder,B,110,No,Sri Lanka,19
+Jack Brown,All-rounder,B,100,No,South Africa,27
+Kiran Khan,All-rounder,B,100,No,South Africa,30
+Chen Neill,Batter,B,110,No,England,22
+Tariq Mensah,Wicket-keeper,B,100,No,England,29
+Lena Brown,Wicket-keeper,B,100,No,New Zealand,19
+Chen Khan,All-rounder,B,110,No,Sri Lanka,21
+Mo Patel,Batter,B,120,No,South Africa,25
+Aarav Cole,Bowler,B,110,No,South Africa,29
+Diego Ruiz,Wicket-keeper,B,100,No,South Africa,31
+George Mensah,Batter,B,120,No,Sri Lanka,24
+Diego Li,Bowler,B,100,No,India,23
+Lena Khan,Wicket-keeper,B,120,No,Sri Lanka,23
+Tariq Patel,Wicket-keeper,B,120,No,Sri Lanka,30
+Priya Patel,Bowler,B,100,No,India,19
+Lena Ruiz,Batter,B,120,No,New Zealand,23
+Sara Cole,Bowler,B,110,No,England,19
+Nia Shah,Bowler,B,110,No,Australia,35
+Sara Shah,All-rounder,B,100,No,Australia,36
+Sara Sato,Bowler,B,110,No,India,30
+Nia Li,Wicket-keeper,B,110,No,New Zealand,23
+Ravi Neill,Bowler,B,120,No,New Zealand,35
+Tariq Brown,Wicket-keeper,B,100,No,England,19
+Hana Li,Bowler,B,100,No,England,34
+Emma Sato,Batter,B,120,No,New Zealand,20
+Diego Sato,Wicket-keeper,B,110,No,India,36
+Ravi Patel,Bowler,B,100,No,England,27
+Aarav Shah,Batter,B,100,No,New Zealand,33
+Nia Neill,Batter,B,120,No,India,33
+Emma Li,Bowler,B,110,No,Sri Lanka,27
+George Neill,Wicket-keeper,C,60,No,New Zealand,26
+Isha Ruiz,All-rounder,C,70,No,New Zealand,25
+Priya Cole,Bowler,C,60,No,South Africa,22
+Lena Li,Wicket-keeper,C,60,No,Australia,21
+Lena Shah,Bowler,C,70,No,South Africa,21
+Mo Ruiz,All-rounder,C,50,No,India,23
+Quinn Neill,All-rounder,C,70,No,England,27
+Kiran Ruiz,Wicket-keeper,C,50,No,England,22
+Sara Khan,Wicket-keeper,C,60,No,England,26
+Priya Li,Wicket-keeper,C,50,No,New Zealand,31
+Hana Neill,Wicket-keeper,C,60,No,England,30
+Sara Li,Batter,C,60,No,Sri Lanka,30
+George Patel,All-rounder,C,50,No,New Zealand,33
+Farah Khan,Batter,C,60,No,South Africa,29
+Jack Patel,All-rounder,C,70,No,New Zealand,21
+Quinn Ruiz,Bowler,C,50,No,India,21
+Jack Shah,All-rounder,C,60,No,India,24
+Quinn Khan,Bowler,C,60,No,South Africa,27
+Diego Khan,Bowler,C,60,No,New Zealand,35
+Farah Cole,Wicket-keeper,C,70,No,Sri Lanka,29
+Jack Cole,All-rounder,C,50,No,India,24
+Priya Khan,Batter,C,60,No,Australia,19
+Ben Shah,Batter,C,70,No,Australia,21
+Kiran Shah,Bowler,C,70,No,India,27
+Hana Shah,Wicket-keeper,C,50,No,India,29
+Farah Shah,Wicket-keeper,C,70,No,Australia,23
+Ravi Khan,Bowler,C,50,No,India,24
+Omar Khan,Batter,C,60,No,England,25
+Isha Brown,All-rounder,C,60,No,New Zealand,25
+Chen Sato,Wicket-keeper,C,60,No,New Zealand,24
+Nia Khan,All-rounder,C,60,No,India,27
+Jack Neill,Batter,C,50,No,India,35
+Sara Neill,Bowler,C,70,No,New Zealand,34
+Lena Patel,Wicket-keeper,C,50,No,India,32
+Emma Khan,Wicket-keeper,C,70,No,New Zealand,31
+Farah Neill,All-rounder,C,70,No,Sri Lanka,25
+Aarav Li,All-rounder,C,50,No,England,23
+Kiran Mensah,All-rounder,C,60,No,India,23
+Emma Neill,Batter,C,50,No,Sri Lanka,27
+Mo Brown,Bowler,C,60,No,India,21
+Mo Khan,Wicket-keeper,C,70,No,New Zealand,28
+Ravi Li,Bowler,C,70,No,Sri Lanka,28
+Tariq Neill,Wicket-keeper,C,50,No,England,24
+Diego Neill,Wicket-keeper,C,60,No,India,27
+Aarav Sato,All-rounder,C,60,No,New Zealand,29
+Lena Sato,Batter,C,50,No,Australia,25
+Sara Brown,Bowler,C,60,No,India,29
+Isha Neill,Batter,C,60,No,South Africa,27
+George Shah,Bowler,C,70,No,England,35
+Quinn Li,Batter,C,50,No,Australia,21
+Quinn Brown,Wicket-keeper,C,50,No,New Zealand,20
+Aarav Patel,Batter,C,60,No,Australia,28
+Farah Patel,Bowler,C,70,No,India,35
+Ravi Ruiz,Wicket-keeper,C,50,No,Australia,34
+Nia Ruiz,All-rounder,C,50,No,Sri Lanka,23
