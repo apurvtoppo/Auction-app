@@ -15,7 +15,7 @@ const SECTIONS: Section[] = [
   { label: 'Players' },
   { label: 'Live monitor', to: '/admin/live' },
   { label: 'Live debug', to: '/live-debug' },
-  { label: 'Results' },
+  { label: 'Results', to: '/admin/results' },
 ]
 
 /** Admin control panel: section nav on the left, the open section on the right. */

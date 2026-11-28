@@ -2,6 +2,9 @@ import { useParams } from 'react-router-dom'
 
 import type { LiveState } from '../../api/realtime'
 import { RoleShell } from '../../components/RoleShell'
+import { SoundToggle } from '../../components/live/SoundToggle'
+import { useAuctionSounds } from '../../hooks/useAuctionSounds'
+import { themeOf, themeStyle } from '../../themes/themes'
 import { AuctionLobby } from '../../components/live/AuctionLobby'
 import { ChatPanel } from '../../components/live/ChatPanel'
 import { ConnectionPill, LiveGate } from '../../components/live/LiveGate'
@@ -36,8 +39,9 @@ export function SpectatorLobby() {
 export function SpectatorDisplay() {
   const auctionId = parseAuctionId(useParams().auctionId)
   const socket = useLiveAuction(auctionId)
+  const theme = socket.live?.theme
   return (
-    <RoleShell title="Live auction" {...SHELL}>
+    <RoleShell title="Live auction" {...SHELL} style={themeStyle(theme, 'broadcast')} theme={themeOf(theme).id}>
       <LiveGate socket={socket} skin="broadcast" backTo="/spectator">
         {(live) => <Broadcast live={live} socket={socket} />}
       </LiveGate>
@@ -61,6 +65,7 @@ function Broadcast({ live, socket }: { live: LiveState; socket: LiveAuction }) {
   const outcome = useLastOutcome(live)
   const leader = live.high_bid ? live.teams.find((t) => t.id === live.high_bid?.team_id) : undefined
   const sold = live.teams.reduce((n, t) => n + t.players.filter((p) => !p.is_captain).length, 0)
+  const sound = useAuctionSounds(live, seconds)
 
   return (
     <div className="mx-auto grid max-w-[1800px] gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -69,6 +74,7 @@ function Broadcast({ live, socket }: { live: LiveState; socket: LiveAuction }) {
           <span className="rounded bg-rose-600 px-2 py-0.5 text-xs font-black uppercase tracking-widest text-white">On air</span>
           <h2 className="font-display text-2xl font-extrabold text-white">{live.name}</h2>
           <ConnectionPill status={socket.status} className="text-indigo-200" />
+          <SoundToggle sound={sound} className="text-indigo-200" />
           <span className="text-sm text-indigo-200">
             {sold} sold · {live.unsold_pool.length} unsold · {live.round === 'unsold' ? 'unsold round' : `${live.players_left} to go`}
           </span>
@@ -76,7 +82,7 @@ function Broadcast({ live, socket }: { live: LiveState; socket: LiveAuction }) {
 
         <section
           aria-label="Player on stage"
-          className="relative overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(ellipse_at_top_left,rgba(217,70,239,0.25),transparent_60%),linear-gradient(135deg,#1e1b4b,#0f0a2e)] p-6 sm:p-10"
+          className="relative overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(ellipse_at_top_left,color-mix(in_oklab,var(--color-fuchsia-500)_25%,transparent),transparent_60%),linear-gradient(135deg,var(--color-indigo-950),color-mix(in_oklab,var(--color-violet-950),black_55%))] p-6 sm:p-10"
         >
           <span className={`inline-block rounded-full px-4 py-1.5 text-sm font-extrabold uppercase tracking-wide ${TONE[phase.tone]}`} role="status">
             {phase.label}

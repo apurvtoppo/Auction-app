@@ -3,6 +3,9 @@ import { useParams } from 'react-router-dom'
 
 import { CONTROL_ACTIONS, type LiveState } from '../../api/realtime'
 import { RoleShell } from '../../components/RoleShell'
+import { SoundToggle } from '../../components/live/SoundToggle'
+import { useAuctionSounds } from '../../hooks/useAuctionSounds'
+import { themeOf, themeStyle } from '../../themes/themes'
 import { AuctionLobby } from '../../components/live/AuctionLobby'
 import { BidFeed } from '../../components/live/BidFeed'
 import { BiddingSettingsForm } from '../../components/live/BiddingSettingsForm'
@@ -37,8 +40,9 @@ export function AuctioneerLobby() {
 export function AuctioneerStage() {
   const auctionId = parseAuctionId(useParams().auctionId)
   const socket = useLiveAuction(auctionId)
+  const theme = socket.live?.theme
   return (
-    <RoleShell title="Auctioneer stage" {...SHELL}>
+    <RoleShell title="Auctioneer stage" {...SHELL} style={themeStyle(theme, 'stage')} theme={themeOf(theme).id}>
       <LiveGate socket={socket} skin="stage" backTo="/auctioneer">
         {(live) => <Stage live={live} socket={socket} />}
       </LiveGate>
@@ -61,6 +65,7 @@ function Stage({ live, socket }: { live: LiveState; socket: LiveAuction }) {
   const seconds = useCountdown(socket)
   const outcome = useLastOutcome(live)
   const highTeam = live.high_bid ? live.teams.find((t) => t.id === live.high_bid?.team_id) : undefined
+  const sound = useAuctionSounds(live, seconds)
 
   return (
     <div className="mx-auto grid max-w-[1800px] gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
@@ -72,6 +77,7 @@ function Stage({ live, socket }: { live: LiveState; socket: LiveAuction }) {
             {live.round === 'unsold' ? 'Unsold round' : `First round · ${live.players_left} to go`}
           </span>
           <ConnectionPill status={socket.status} className="text-zinc-300" />
+          <SoundToggle sound={sound} className="text-zinc-300" />
           <span className={`ml-auto rounded-full px-4 py-1.5 text-base font-bold ${TONE_CLASS[phase.tone]}`} role="status">
             {phase.label}
           </span>

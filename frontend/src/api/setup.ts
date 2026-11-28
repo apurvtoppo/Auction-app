@@ -16,6 +16,7 @@ export interface AuctionRules {
   name: string
   status: AuctionStatus
   theme: string
+  sounds_enabled: boolean
   starting_points: number
   increment: number
   timer_enabled: boolean
@@ -30,6 +31,7 @@ export interface AuctionRules {
 export interface RulesUpdate {
   name?: string
   theme?: Theme
+  sounds_enabled?: boolean
   starting_points?: number
   apply_points_to_all_teams?: boolean
   increment?: number

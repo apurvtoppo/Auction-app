@@ -11,6 +11,12 @@ body,
   min-height: 100%;
 }
 
+/* Pixel fonts have one weight: don't fake bold, and give the letters some air. */
+[data-theme='retro'] .font-display {
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
   font-family: var(--font-sans);

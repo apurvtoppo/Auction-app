@@ -32,6 +32,7 @@ class EventType(StrEnum):
     UNSOLD_ROUND_OPENED = "unsold_round_opened"
     SETTINGS_CHANGED = "settings_changed"  # increment or timer changed
     TEAM_UPDATED = "team_updated"  # a team was renamed or edited
+    BOTS_CHANGED = "bots_changed"  # "Simulate bidders" was switched on or off
     # Once a second while the clock runs (`data`: remaining_ms, ends_at_ms, server_time_ms)
     TIMER_TICK = "timer_tick"
     # Sent to one connection on connect, reconnect or `resync` (payload: `state` and `data`)

@@ -10,6 +10,7 @@ export interface TierRow {
 export interface Draft {
   name: string
   theme: string
+  soundsEnabled: boolean
   startingPoints: string
   applyToTeams: boolean
   increment: string
@@ -33,6 +34,7 @@ export function draftFrom(a: AuctionRules): Draft {
   return {
     name: a.name,
     theme: a.theme,
+    soundsEnabled: a.sounds_enabled,
     startingPoints: String(a.starting_points),
     applyToTeams: false,
     increment: String(a.increment),
@@ -74,6 +76,7 @@ export function buildRulesUpdate(a: AuctionRules, d: Draft): RulesUpdate | strin
   const update: RulesUpdate = {}
   if (d.name.trim() !== a.name) update.name = d.name.trim()
   if (d.theme !== a.theme) update.theme = d.theme as Theme
+  if (d.soundsEnabled !== a.sounds_enabled) update.sounds_enabled = d.soundsEnabled
   if (numbers.starting_points !== a.starting_points) update.starting_points = numbers.starting_points
   if (d.applyToTeams) {
     update.starting_points = numbers.starting_points

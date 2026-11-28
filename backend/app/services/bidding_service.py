@@ -1,7 +1,8 @@
 """Every bid is validated here (CLAUDE.md, SPEC.md sections 4.1, 4.2 and 4.4).
 
 A bid is accepted only when all of these hold:
-- the user holds the Bidder role and owns a team in this auction;
+- the user holds the Bidder role and owns a team in this auction (or a "Simulate bidders"
+  bot plays a team with no connected owner: same checks from here on);
 - the auction is live (not draft, paused or completed);
 - a player is on stage and bidding is open (bidding, Going 1 or Going 2);
 - the amount is exactly the next bid: base points for the first bid, then high bid + increment;
@@ -126,6 +127,53 @@ class BiddingService:
             raise ServiceError(
                 f"Bids go up by {auction.increment} points. The next bid is {expected} points."
             )
+        return self._record(auction, team, lot, high, amount, user.id)
+
+    def place_bot_bid(self, auction_id: int, team_id: int, amount: int) -> Bid:
+        """A "Simulate bidders" bot bids for `team_id`. Exactly the same checks as a person.
+
+        Which teams a bot may play (no connected owner) is decided by the caller.
+        """
+        auction = self._auction(auction_id)
+        team = self.teams.get(team_id)
+        if team is None or team.auction_id != auction.id:
+            raise NotFoundError("Team not found.")
+        lot = self._current_lot(auction)
+        reason = self._auction_block_reason(auction, lot)
+        if reason:
+            raise ConflictError(reason)
+        assert lot is not None
+        high = self.bids.last_for_lot(lot.id)
+        expected = next_amount(auction, lot, high)
+        if amount != expected:
+            raise ConflictError(f"The next bid is {expected} points.")
+        return self._record(auction, team, lot, high, amount, None)
+
+    def team_eligibility(self, auction: Auction, team: Team) -> tuple[int | None, int, str | None]:
+        """(next amount, max bid, reason it can't bid or None) for one team, right now."""
+        lot = self._current_lot(auction)
+        squad = self.teams.drafted_players(team.id)
+        left = self.points_left(team, squad)
+        limit = max_bid(left, len(squad), auction.min_players, self.lowest_base_to_come(auction))
+        if lot is None:
+            return None, limit, self._auction_block_reason(auction, None)
+        high = self.bids.last_for_lot(lot.id)
+        amount = next_amount(auction, lot, high)
+        reason = self._auction_block_reason(auction, lot) or self._team_block_reason(
+            auction, team, squad, lot, high, amount, left, limit
+        )
+        return amount, limit, reason
+
+    def _record(
+        self,
+        auction: Auction,
+        team: Team,
+        lot: Lot,
+        high: Bid | None,
+        amount: int,
+        user_id: int | None,
+    ) -> Bid:
+        """Check the team's limits, then save the bid. Shared by people and bots."""
         squad = self.teams.drafted_players(team.id)
         left = self.points_left(team, squad)
         limit = max_bid(left, len(squad), auction.min_players, self.lowest_base_to_come(auction))
@@ -139,7 +187,7 @@ class BiddingService:
                 auction_id=auction.id,
                 lot_id=lot.id,
                 team_id=team.id,
-                user_id=user.id,
+                user_id=user_id,
                 amount=amount,
             )
         )

@@ -6,6 +6,9 @@ import { errorText } from '../../api/errors'
 import type { LiveState } from '../../api/realtime'
 import { myTeams, renameMyTeam, type Team } from '../../api/setup'
 import { RoleShell } from '../../components/RoleShell'
+import { SoundToggle } from '../../components/live/SoundToggle'
+import { useAuctionSounds } from '../../hooks/useAuctionSounds'
+import { themeOf, themeStyle } from '../../themes/themes'
 import { ChatPanel } from '../../components/live/ChatPanel'
 import { ConnectionPill, LiveGate } from '../../components/live/LiveGate'
 import { PlayerFacts } from '../../components/live/PlayerFacts'
@@ -61,8 +64,9 @@ export function BidderHome() {
 export function BidderLive() {
   const auctionId = parseAuctionId(useParams().auctionId)
   const socket = useLiveAuction(auctionId)
+  const theme = socket.live?.theme
   return (
-    <RoleShell title="Bid" {...SHELL}>
+    <RoleShell title="Bid" {...SHELL} style={themeStyle(theme, 'bidder')} theme={themeOf(theme).id}>
       <LiveGate socket={socket} skin="bidder" backTo="/bidder">
         {(live) => <BidderScreen live={live} socket={socket} />}
       </LiveGate>
@@ -87,6 +91,7 @@ function BidderScreen({ live, socket }: { live: LiveState; socket: LiveAuction }
   const outcome = useLastOutcome(live)
   const outbid = useOutbid(live, team?.id ?? null)
   const leading = team !== null && live.high_bid?.team_id === team.id
+  const sound = useAuctionSounds(live, seconds)
 
   return (
     <div className="mx-auto max-w-md space-y-4 pb-40">
@@ -99,7 +104,10 @@ function BidderScreen({ live, socket }: { live: LiveState; socket: LiveAuction }
           <span className={`rounded-full px-3 py-1 text-sm font-bold ${TONE[phase.tone]}`} role="status">
             {phase.label}
           </span>
-          <ConnectionPill status={socket.status} className="text-emerald-900" />
+          <span className="flex items-center gap-2">
+            <SoundToggle sound={sound} className="text-emerald-900" />
+            <ConnectionPill status={socket.status} className="text-emerald-900" />
+          </span>
         </div>
         {live.player ? (
           <div className="p-5 pt-3">

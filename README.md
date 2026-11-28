@@ -49,6 +49,10 @@ ruff check backend && npm --prefix frontend run lint
 | POST | `/api/v1/auctions/{id}/imports/{import_id}/validate` | admin (column mapping in, validation report out; saves nothing) |
 | POST | `/api/v1/auctions/{id}/imports/{import_id}/confirm` | admin (save valid rows, `append` or `replace` (draft only), optionally keeping chosen duplicates) |
 
+| GET | `/api/v1/auctions/{id}/results` | admin (every squad with the price paid, unsold list, totals) |
+| GET | `/api/v1/auctions/{id}/results/export?format=xlsx\|csv` | admin (Players, Teams and Unsold; text cells starting with `= + - @` are prefixed with `'`) |
+| PUT | `/api/v1/auctions/{id}/live/bots` | admin (`{"enabled": true}` starts "Simulate bidders") |
+
 Sample files are in `sample_data/`: `template.xlsx` and a 100-player `sample_players.csv`.
 
 ## Realtime (WebSocket)
@@ -63,3 +67,10 @@ One room per auction at `ws://<host>/api/v1/auctions/{id}/ws` (Vite proxies it i
 Chat is also on REST: `GET/POST /api/v1/auctions/{id}/chat`, `DELETE /chat/{message_id}`, `PUT/DELETE /chat/mutes/{user_id}` (admin).
 
 The frontend uses `useAuctionSocket(auctionId)` (auto-reconnect with backoff). Open `/live-debug/{auctionId}` in a few browsers to watch events end to end.
+
+## Themes, sounds and bots
+
+- **Themes** (Classic, IPL-style, Quiz-show, Retro-arcade) are picked by the admin on the auction's Rules card and reach the auctioneer, bidder and spectator screens live. Each screen keeps its own layout; a theme re-tints the screen's colour families at the same lightness (`frontend/src/themes/`), and `src/test/themes.test.ts` checks WCAG contrast for every theme and screen.
+- **Sounds** are synthesised with Web Audio (no files): a fanfare on SOLD, a knock for each Going step and a tick in the last 5 seconds. The admin can switch them off per auction; each viewer can mute their own device.
+- **Simulate bidders** (admin live monitor) starts bots that bid for teams whose owner isn't connected. Every bot bid goes through the same checks as a person's bid (points, minimum-squad reserve, squad and tier caps). Bots never press Going or Sell.
+- An existing `auction.db` gets new columns (such as `auctions.sounds_enabled`) added on start, so you don't need to delete it.

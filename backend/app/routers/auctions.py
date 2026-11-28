@@ -71,10 +71,17 @@ def get_auction(auction_id: int, svc: AuctionService = Depends(_auctions)) -> Au
 
 
 @router.patch("/{auction_id}", response_model=AuctionOut)
-def update_rules(
-    auction_id: int, body: AuctionRulesUpdate, svc: AuctionService = Depends(_auctions)
+async def update_rules(
+    auction_id: int,
+    body: AuctionRulesUpdate,
+    svc: AuctionService = Depends(_auctions),
+    db: Session = Depends(get_db),
+    runtime: AuctionRuntime = Depends(get_runtime),
 ) -> AuctionOut:
-    return AuctionOut.model_validate(svc.update_rules(auction_id, body))
+    """Live screens pick up a new theme, sound switch or timer straight away."""
+    auction = AuctionOut.model_validate(svc.update_rules(auction_id, body))
+    await runtime.run(auction_id, db, lambda live: live.announce(EventType.SETTINGS_CHANGED))
+    return auction
 
 
 @router.get("/{auction_id}/setup", response_model=AuctionSetup)

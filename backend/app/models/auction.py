@@ -13,6 +13,7 @@ from sqlalchemy import (
     Integer,
     String,
     UniqueConstraint,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -71,6 +72,7 @@ class Auction(Base):
         Enum(AuctionStatus, native_enum=False, length=20), default=AuctionStatus.DRAFT
     )
     theme: Mapped[str] = mapped_column(String(30), default="classic")
+    sounds_enabled: Mapped[bool] = mapped_column(default=True, server_default=true())
     starting_points: Mapped[int] = mapped_column(Integer, default=1000)
     increment: Mapped[int] = mapped_column(Integer, default=10)
     timer_enabled: Mapped[bool] = mapped_column(default=False)

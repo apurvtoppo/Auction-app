@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth } from '../hooks/useAuth'
@@ -8,18 +8,23 @@ export function RoleShell({
   title,
   className,
   barClassName,
+  style,
+  theme,
   children,
 }: {
   title: string
   className: string
   barClassName: string
+  /** Theme colour and font variables (themes/themes.ts). */
+  style?: CSSProperties
+  theme?: string
   children: ReactNode
 }) {
   const { user, signOut } = useAuth()
   const multiRole = (user?.roles.length ?? 0) > 1
 
   return (
-    <div className={`min-h-screen ${className}`}>
+    <div className={`min-h-screen ${className}`} style={style} data-theme={theme}>
       <header className={`flex items-center justify-between gap-3 px-4 py-3 sm:px-6 ${barClassName}`}>
         <h1 className="font-display text-lg font-extrabold tracking-tight">{title}</h1>
         <div className="flex items-center gap-3 text-sm">
