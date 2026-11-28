@@ -1,0 +1,392 @@
+"""The live auction state machine (SPEC.md sections 4.4 to 4.7). The server owns it.
+
+Flow of one player:
+    idle --show--> showing --start bid--> bidding --going--> going_1 --going--> going_2
+    --going--> going_3 (closed, "SOLD pending") --sell--> idle
+- A bid in going_1 / going_2 returns to bidding (BiddingService.place_bid).
+- With the timer on, the clock runs only in `bidding`; Going and pause freeze it. At zero the
+  phase becomes `closed`. Selling is never automatic: the auctioneer presses Sell player.
+- Unsold (no bids only) sends the player to the unsold pool and returns to idle.
+- Undo removes the last bid; during Going it returns to bidding. After the clock ran out the
+  player stays closed.
+- After every player has been up once, the auctioneer opens the unsold round and picks who
+  comes back. A returning player starts again at the same base points.
+
+Each method records the events it caused in `self.events`; the runtime publishes them.
+"""
+
+from collections.abc import Callable
+
+from app.models.auction import Auction, AuctionPhase, AuctionStatus, Bid, Lot, LotStatus
+from app.models.user import User
+from app.realtime.events import EventType
+from app.repositories.auction_repository import (
+    AuctionRepository,
+    BidRepository,
+    LotRepository,
+    TeamRepository,
+)
+from app.schemas.auction import PlayerOut, TeamOut
+from app.schemas.live import BidEligibility, BidOut, HighBid, LiveState, TimerState
+from app.services import auction_timer
+from app.services.bidding_service import BiddingService, next_amount
+from app.services.clock import Clock
+from app.services.errors import ConflictError, NotFoundError, ServiceError
+
+GOING_STEPS = {
+    AuctionPhase.BIDDING: AuctionPhase.GOING_1,
+    AuctionPhase.GOING_1: AuctionPhase.GOING_2,
+    AuctionPhase.GOING_2: AuctionPhase.GOING_3,
+}
+ON_STAGE = frozenset(
+    {
+        AuctionPhase.SHOWING,
+        AuctionPhase.BIDDING,
+        AuctionPhase.GOING_1,
+        AuctionPhase.GOING_2,
+        AuctionPhase.GOING_3,
+        AuctionPhase.CLOSED,
+    }
+)
+UNDO_REOPENS = frozenset(
+    {AuctionPhase.BIDDING, AuctionPhase.GOING_1, AuctionPhase.GOING_2, AuctionPhase.GOING_3}
+)
+SELLABLE = frozenset({AuctionPhase.GOING_3, AuctionPhase.CLOSED})
+
+# Returns the readiness errors from the setup page; empty means the auction can start.
+ReadinessCheck = Callable[[int], list[str]]
+TeamViews = Callable[[int], list[TeamOut]]
+
+
+class LiveAuctionService:
+    """Auctioneer and admin controls for a live auction, plus the state everyone sees."""
+
+    def __init__(
+        self,
+        auctions: AuctionRepository,
+        lots: LotRepository,
+        teams: TeamRepository,
+        bids: BidRepository,
+        clock: Clock,
+        readiness: ReadinessCheck,
+        team_views: TeamViews,
+    ) -> None:
+        self.auctions = auctions
+        self.lots = lots
+        self.teams = teams
+        self.bids = bids
+        self.clock = clock
+        self.readiness = readiness
+        self.team_views = team_views
+        self.bidding = BiddingService(auctions, lots, teams, bids, clock)
+        self.events: list[EventType] = []
+
+    # ----- auction lifecycle -----
+
+    def start_auction(self, auction_id: int) -> None:
+        """Draft -> live, once the setup page shows no errors."""
+        auction = self._auction(auction_id)
+        if auction.status != AuctionStatus.DRAFT:
+            raise ConflictError("The auction has already started.")
+        problems = self.readiness(auction_id)
+        if problems:
+            raise ConflictError(f"The auction isn't ready: {problems[0]}")
+        auction.status = AuctionStatus.LIVE
+        auction.phase = AuctionPhase.IDLE
+        self._save(EventType.AUCTION_STARTED)
+
+    def pause(self, auction_id: int) -> None:
+        """Freeze the clock and block bids until Resume."""
+        auction = self._live(auction_id)
+        auction_timer.stop(auction, self.clock.now_ms())
+        auction.status = AuctionStatus.PAUSED
+        self._save(EventType.AUCTION_PAUSED)
+
+    def resume(self, auction_id: int) -> None:
+        auction = self._auction(auction_id)
+        if auction.status != AuctionStatus.PAUSED:
+            raise ConflictError("The auction isn't paused.")
+        auction.status = AuctionStatus.LIVE
+        if auction.phase == AuctionPhase.BIDDING:
+            auction_timer.resume(auction, self.clock.now_ms())
+        self._save(EventType.AUCTION_RESUMED)
+
+    def end_auction(self, auction_id: int) -> None:
+        """Live or paused -> completed. Only with no player on stage."""
+        auction = self._auction(auction_id)
+        if auction.status not in (AuctionStatus.LIVE, AuctionStatus.PAUSED):
+            raise ConflictError("Only a live or paused auction can be ended.")
+        if auction.phase != AuctionPhase.IDLE:
+            raise ConflictError("Sell the player on stage or mark them unsold first.")
+        auction.status = AuctionStatus.COMPLETED
+        auction_timer.clear(auction)
+        self._save(EventType.AUCTION_ENDED)
+
+    # ----- one player -----
+
+    def show_player(self, auction_id: int, player_id: int | None) -> Lot:
+        """Bring up the next player. First round: list order. Unsold round: the auctioneer picks."""
+        auction = self._live(auction_id)
+        if auction.phase != AuctionPhase.IDLE:
+            raise ConflictError("Finish the player on stage first.")
+        if auction.unsold_round:
+            lot = self._pick_for_unsold_round(auction, player_id)
+        else:
+            if player_id is not None:
+                raise ServiceError(
+                    "In the first round players come up in list order. "
+                    "You can pick players in the unsold round."
+                )
+            lot = self._next_in_order(auction)
+            if lot is None:
+                raise ConflictError("Every player has been up once. Open the unsold round.")
+        lot.status = LotStatus.IN_PLAY
+        auction.current_lot_id = lot.id
+        auction.phase = AuctionPhase.SHOWING
+        auction_timer.clear(auction)
+        self._save(EventType.LOT_SHOWN)
+        return lot
+
+    def start_bid(self, auction_id: int) -> None:
+        """Open bidding for the player on stage, and start the clock if the timer is on."""
+        auction = self._live(auction_id)
+        if auction.phase != AuctionPhase.SHOWING:
+            raise ConflictError("Show a player first. Bidding can start only once per player.")
+        auction.phase = AuctionPhase.BIDDING
+        auction_timer.start(auction, self.clock.now_ms())
+        self._save(EventType.LOT_STARTED)
+
+    def going(self, auction_id: int) -> AuctionPhase:
+        """Step Going 1 -> 2 -> 3. Each step is its own click. Going freezes the clock."""
+        auction = self._live(auction_id)
+        if auction.phase not in GOING_STEPS:
+            raise ConflictError(self._going_refusal(auction))
+        lot = self._stage_lot(auction)
+        if self.bids.last_for_lot(lot.id) is None:
+            raise ConflictError("Nobody has bid yet. Wait for a bid, or mark the player unsold.")
+        auction_timer.stop(auction, self.clock.now_ms())
+        auction.phase = GOING_STEPS[auction.phase]
+        self._save(EventType.GOING)
+        return auction.phase
+
+    def sell(self, auction_id: int) -> Lot:
+        """Sell player: draft the player to the highest bidder and take the points."""
+        auction = self._live(auction_id)
+        if auction.phase not in SELLABLE:
+            raise ConflictError("Go through Going 1, 2 and 3 before selling.")
+        lot = self._stage_lot(auction)
+        high = self.bids.last_for_lot(lot.id)
+        if high is None:
+            raise ConflictError("Nobody bid on this player. Mark them unsold instead.")
+        team = self.teams.get(high.team_id)
+        if team is None:
+            raise ConflictError("The highest bidder's team no longer exists. Undo the bid.")
+        reason = self.bidding.team_block_reason(auction, team, lot, high)
+        if reason:
+            raise ConflictError(f"{reason} Undo the bid first.")
+        lot.status = LotStatus.SOLD
+        lot.sold_team_id = team.id
+        lot.sold_points = high.amount
+        self._leave_stage(auction)
+        self._save(EventType.LOT_SOLD)
+        return lot
+
+    def mark_unsold(self, auction_id: int) -> Lot:
+        """Nobody bid: send the player to the unsold pool."""
+        auction = self._live(auction_id)
+        if auction.phase not in ON_STAGE:
+            raise ConflictError("No player is on stage.")
+        lot = self._stage_lot(auction)
+        if self.bids.last_for_lot(lot.id) is not None:
+            raise ConflictError("This player has bids. Undo them first, or sell the player.")
+        lot.status = LotStatus.UNSOLD
+        self._leave_stage(auction)
+        self._save(EventType.LOT_UNSOLD)
+        return lot
+
+    def undo_last_bid(self, auction_id: int) -> Bid:
+        """Remove the latest bid. During Going this returns the player to open bidding."""
+        auction = self._live(auction_id)
+        if auction.phase not in UNDO_REOPENS | {AuctionPhase.CLOSED}:
+            raise ConflictError("There is no bidding to undo right now.")
+        lot = self._stage_lot(auction)
+        last = self.bids.last_for_lot(lot.id)
+        if last is None:
+            raise ConflictError("There are no bids to undo.")
+        self.bids.delete(last)
+        if auction.phase in UNDO_REOPENS and auction.phase != AuctionPhase.BIDDING:
+            auction.phase = AuctionPhase.BIDDING
+            auction_timer.resume(auction, self.clock.now_ms())
+        self._save(EventType.BID_UNDONE)
+        return last
+
+    def open_unsold_round(self, auction_id: int) -> None:
+        """After every player has been up once, let the auctioneer pick unsold players."""
+        auction = self._live(auction_id)
+        if auction.phase != AuctionPhase.IDLE:
+            raise ConflictError("Finish the player on stage first.")
+        reason = self._unsold_round_refusal(auction)
+        if reason:
+            raise ConflictError(reason)
+        auction.unsold_round = True
+        self._save(EventType.UNSOLD_ROUND_OPENED)
+
+    # ----- bids (rules live in BiddingService) -----
+
+    def place_bid(self, auction_id: int, user: User, amount: int) -> Bid:
+        bid = self.bidding.place_bid(auction_id, user, amount)
+        self.events.append(EventType.BID_PLACED)
+        return bid
+
+    def bid_eligibility(self, auction_id: int, user: User) -> BidEligibility:
+        return self.bidding.eligibility(auction_id, user)
+
+    # ----- clock -----
+
+    def settle_clock(self, auction_id: int) -> bool:
+        """Close bidding if the clock has run out. Called before every action and by the timer."""
+        auction = self.auctions.get(auction_id)
+        if auction is None or not auction_timer.expired(auction, self.clock.now_ms()):
+            return False
+        auction.phase = AuctionPhase.CLOSED
+        auction.timer_ends_at_ms = None
+        auction.timer_remaining_ms = 0
+        self._save(EventType.BIDDING_CLOSED)
+        return True
+
+    # ----- state -----
+
+    def state(self, auction_id: int) -> LiveState:
+        """The full live state. Every screen draws from this."""
+        auction = self._auction(auction_id)
+        now = self.clock.now_ms()
+        lot = self.lots.get(auction.current_lot_id) if auction.current_lot_id else None
+        bids = self.bids.for_lot(lot.id) if lot else []
+        teams = self.team_views(auction_id)
+        names = {t.id: t.name for t in teams}
+        high = bids[-1] if bids else None
+        players = self.lots.list_for_auction(auction_id)
+        remaining = auction_timer.remaining_ms(auction, now)
+        return LiveState(
+            auction_id=auction.id,
+            name=auction.name,
+            status=auction.status,
+            phase=auction.phase,
+            round="unsold" if auction.unsold_round else "first",
+            increment=auction.increment,
+            timer_enabled=auction.timer_enabled,
+            timer_seconds=auction.timer_seconds,
+            player=PlayerOut.model_validate(lot) if lot else None,
+            high_bid=(
+                HighBid(
+                    team_id=high.team_id, team_name=names.get(high.team_id, ""), amount=high.amount
+                )
+                if high
+                else None
+            ),
+            next_amount=next_amount(auction, lot, high) if lot else None,
+            sold_pending=high is not None and auction.phase in SELLABLE,
+            bids=[
+                BidOut(
+                    id=b.id,
+                    team_id=b.team_id,
+                    team_name=names.get(b.team_id, ""),
+                    amount=b.amount,
+                    created_at=b.created_at,
+                )
+                for b in reversed(bids)
+            ],
+            timer=TimerState(
+                active=remaining is not None,
+                running=auction_timer.is_running(auction) and auction.status == AuctionStatus.LIVE,
+                remaining_ms=remaining,
+                ends_at_ms=auction.timer_ends_at_ms,
+                server_time_ms=now,
+            ),
+            players_left=sum(1 for p in players if self._first_round_pending(p)),
+            unsold_pool=[
+                PlayerOut.model_validate(p) for p in players if p.status == LotStatus.UNSOLD
+            ],
+            can_open_unsold_round=(
+                auction.status == AuctionStatus.LIVE
+                and auction.phase == AuctionPhase.IDLE
+                and not auction.unsold_round
+                and self._unsold_round_refusal(auction) is None
+            ),
+            teams=teams,
+        )
+
+    # ----- helpers -----
+
+    def _save(self, event: EventType) -> None:
+        self.bids.commit()
+        self.events.append(event)
+
+    def _auction(self, auction_id: int) -> Auction:
+        auction = self.auctions.get(auction_id)
+        if auction is None:
+            raise NotFoundError("Auction not found.")
+        return auction
+
+    def _live(self, auction_id: int) -> Auction:
+        """The auction, which must be live (not draft, paused or completed)."""
+        auction = self._auction(auction_id)
+        if auction.status == AuctionStatus.DRAFT:
+            raise ConflictError("Start the auction first.")
+        if auction.status == AuctionStatus.PAUSED:
+            raise ConflictError("The auction is paused. Resume it first.")
+        if auction.status == AuctionStatus.COMPLETED:
+            raise ConflictError("The auction has ended.")
+        return auction
+
+    def _stage_lot(self, auction: Auction) -> Lot:
+        lot = self.lots.get(auction.current_lot_id) if auction.current_lot_id else None
+        if lot is None:
+            raise ConflictError("No player is on stage.")
+        return lot
+
+    def _leave_stage(self, auction: Auction) -> None:
+        auction.current_lot_id = None
+        auction.phase = AuctionPhase.IDLE
+        auction_timer.clear(auction)
+
+    @staticmethod
+    def _first_round_pending(lot: Lot) -> bool:
+        return lot.status == LotStatus.AVAILABLE and not lot.is_captain
+
+    def _next_in_order(self, auction: Auction) -> Lot | None:
+        for lot in self.lots.list_for_auction(auction.id):
+            if self._first_round_pending(lot):
+                return lot
+        return None
+
+    def _pick_for_unsold_round(self, auction: Auction, player_id: int | None) -> Lot:
+        if player_id is None:
+            raise ServiceError("Pick which unsold player comes back.")
+        lot = self.lots.get(player_id)
+        if lot is None or lot.auction_id != auction.id:
+            raise NotFoundError("Player not found.")
+        # Players added after the first round ended can be picked too.
+        if lot.status != LotStatus.UNSOLD and not self._first_round_pending(lot):
+            raise ConflictError(f"{lot.name} isn't in the unsold pool.")
+        return lot
+
+    def _unsold_round_refusal(self, auction: Auction) -> str | None:
+        if auction.unsold_round:
+            return "The unsold round is already open."
+        players = self.lots.list_for_auction(auction.id)
+        if any(self._first_round_pending(p) for p in players):
+            return "Some players haven't been up yet. Finish the first round first."
+        if not any(p.status == LotStatus.UNSOLD for p in players):
+            return "There are no unsold players."
+        return None
+
+    @staticmethod
+    def _going_refusal(auction: Auction) -> str:
+        if auction.phase == AuctionPhase.SHOWING:
+            return "Press Start bid first."
+        if auction.phase == AuctionPhase.GOING_3:
+            return "Going 3 is done. Press Sell player."
+        if auction.phase == AuctionPhase.CLOSED:
+            return "Time is up. Press Sell player, or Unsold if nobody bid."
+        return "No player is on stage."

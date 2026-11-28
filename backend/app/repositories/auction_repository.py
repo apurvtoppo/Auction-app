@@ -160,3 +160,37 @@ class LotRepository:
             self.db.rollback()
             raise
         return len(lots)
+
+
+class BidRepository:
+    """Reads and writes `bids`, and saves live auction changes. No business rules here."""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+
+    def for_lot(self, lot_id: int) -> list[Bid]:
+        """Every bid on one player, oldest first."""
+        stmt = select(Bid).where(Bid.lot_id == lot_id).order_by(Bid.id)
+        return list(self.db.scalars(stmt))
+
+    def last_for_lot(self, lot_id: int) -> Bid | None:
+        stmt = select(Bid).where(Bid.lot_id == lot_id).order_by(Bid.id.desc()).limit(1)
+        return self.db.scalar(stmt)
+
+    def add(self, bid: Bid) -> Bid:
+        self.db.add(bid)
+        return bid
+
+    def delete(self, bid: Bid) -> None:
+        self.db.delete(bid)
+
+    def commit(self) -> None:
+        """Save every pending change to the auction, its players and bids in one go."""
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def rollback(self) -> None:
+        self.db.rollback()

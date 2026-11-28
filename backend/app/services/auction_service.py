@@ -2,12 +2,13 @@
 
 The admin sets every rule. The auctioneer may change only the increment and the timer
 (SPEC.md section 4, heading). Squad size, tier limits and starting points are fixed once the
-auction leaves draft; the increment and timer can still change between players.
+auction leaves draft; the increment can still change between players, and the timer at any
+time (a timer change applies from the next Start bid).
 """
 
 from typing import Any
 
-from app.models.auction import Auction, AuctionStatus
+from app.models.auction import Auction, AuctionPhase, AuctionStatus
 from app.repositories.auction_repository import AuctionRepository, LotRepository, TeamRepository
 from app.schemas.auction import AuctionRulesUpdate, BiddingSettingsUpdate
 from app.services.errors import ConflictError, NotFoundError, ServiceError
@@ -113,6 +114,9 @@ class AuctionService:
 
     def _check_rules(self, auction: Auction, changes: dict[str, Any]) -> None:
         """Check the rules as they will be after the change, all together."""
+        new_increment = changes.get("increment", auction.increment)
+        if new_increment != auction.increment and auction.phase != AuctionPhase.IDLE:
+            raise ConflictError("The increment can be changed between players, not during one.")
         min_players = changes.get("min_players", auction.min_players)
         max_players = changes.get("max_players", auction.max_players)
         if min_players > max_players:
