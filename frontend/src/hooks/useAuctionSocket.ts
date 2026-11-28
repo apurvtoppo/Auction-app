@@ -138,8 +138,16 @@ export function useAuctionSocket(auctionId: number | null): AuctionSocket {
       window.removeEventListener('online', reconnectNow)
       document.removeEventListener('visibilitychange', reconnectNow)
       failPending('Connection closed.')
-      socketRef.current?.close(1000)
+      const ws = socketRef.current
       socketRef.current = null
+      if (ws?.readyState === WebSocket.CONNECTING) {
+        // Closing a socket that is still connecting logs a browser warning (React's dev
+        // double-mount does this on every page), so close it as soon as it opens instead.
+        ws.onmessage = null
+        ws.onopen = () => ws.close(1000)
+      } else {
+        ws?.close(1000)
+      }
     }
   }, [auctionId])
 

@@ -78,6 +78,7 @@ describe('stage controls', () => {
   it('blocks everything while paused', () => {
     const controls = stageControls(liveState({ status: 'paused', phase: 'bidding', player, bids: [bid] }))
     expect(controls.every((c) => !c.enabled)).toBe(true)
+    expect(controls.every((c) => c.hint === 'Paused: press Resume')).toBe(true)
   })
 })
 

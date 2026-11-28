@@ -67,27 +67,30 @@ export function BiddingSettingsForm({ live, skin }: { live: LiveState; skin: Ski
             onChange={(e) => setSeconds(e.target.value)}
           />
         </label>
-        <label className={`flex items-center gap-2 pb-2 text-sm font-medium ${s.heading}`}>
-          <input
-            type="checkbox"
-            className="h-5 w-5"
-            checked={resetOn}
-            disabled={!timerOn}
-            onChange={(e) => setResetOn(e.target.checked)}
-          />
-          Late bids reset to
-        </label>
-        <label className={`text-sm font-medium ${s.muted}`}>
-          <span className="sr-only">Late-bid reset seconds</span>
-          <input
-            className={`block ${field}`}
-            type="number"
-            min={1}
-            value={resetSeconds}
-            disabled={!timerOn || !resetOn}
-            onChange={(e) => setResetSeconds(e.target.value)}
-          />
-        </label>
+        <div className="flex items-end gap-2">
+          <label className={`flex items-center gap-2 pb-2 text-sm font-medium ${s.heading}`}>
+            <input
+              type="checkbox"
+              className="h-5 w-5"
+              checked={resetOn}
+              disabled={!timerOn}
+              onChange={(e) => setResetOn(e.target.checked)}
+            />
+            Late bids reset to
+          </label>
+          <label className={`text-sm font-medium ${s.muted}`}>
+            <span className="sr-only">Late-bid reset seconds</span>
+            <input
+              className={`block ${field}`}
+              type="number"
+              min={1}
+              value={resetSeconds}
+              disabled={!timerOn || !resetOn}
+              onChange={(e) => setResetSeconds(e.target.value)}
+            />
+          </label>
+          <span className={`pb-2 text-sm ${s.muted}`}>s</span>
+        </div>
         <button type="submit" className={`rounded-lg px-4 py-2 font-semibold disabled:opacity-50 ${s.button}`} disabled={save.isPending}>
           {save.isPending ? 'Saving…' : 'Save'}
         </button>
