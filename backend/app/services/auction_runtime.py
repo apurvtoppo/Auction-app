@@ -25,9 +25,11 @@ from app.repositories.auction_repository import (
     LotRepository,
     TeamRepository,
 )
+from app.repositories.chat_repository import ChatRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.live import LiveState
 from app.services.auction_service import AuctionService
+from app.services.chat_service import ChatService
 from app.services.clock import Clock, SystemClock
 from app.services.live_auction_service import LiveAuctionService
 from app.services.setup_service import SetupService
@@ -99,6 +101,16 @@ class AuctionRuntime:
 
     async def state(self, auction_id: int, db: Session) -> LiveState:
         return await self.run(auction_id, db, lambda svc: svc.state(auction_id))
+
+    def chat(self, db: Session) -> ChatService:
+        """The chat service for this app. Chat needs no auction lock; it publishes on the bus."""
+        return ChatService(
+            ChatRepository(db),
+            AuctionRepository(db),
+            UserRepository(db),
+            self.clock,
+            self.bus.publish,
+        )
 
     async def shutdown(self) -> None:
         """Cancel every timer task (app shutdown)."""

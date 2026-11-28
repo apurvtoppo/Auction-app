@@ -1,7 +1,5 @@
 """Shared FastAPI dependencies: current user and the reusable role check."""
 
-from collections.abc import Callable
-
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
@@ -27,31 +25,48 @@ def get_current_user(
     )
     if creds is None:
         raise unauthorised
-    user_id = decode_access_token(creds.credentials)
-    if user_id is None:
-        raise unauthorised
-    user = UserRepository(db).get_by_id(user_id)
-    if user is None or not user.is_active:
+    user = user_from_token(db, creds.credentials)
+    if user is None:
         raise unauthorised
     return user
 
 
-def require_role(*allowed: Role) -> Callable[..., User]:
-    """Dependency factory: allow the request if the user holds any of `allowed`.
-
-    Use as `Depends(require_role(Role.ADMIN))`. Never inline role checks.
+class RoleRequirement:
+    """A reusable role check. FastAPI calls it as a dependency; the WebSocket layer calls
+    `allows()` for each command. This is the only place roles are checked.
     """
-    allowed_set = frozenset(allowed)
 
-    def _check(user: User = Depends(get_current_user)) -> User:
-        if not allowed_set.intersection(user.roles):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="You don't have permission to do that.",
-            )
+    def __init__(self, *allowed: Role) -> None:
+        self.allowed = frozenset(allowed)
+
+    def allows(self, user: User) -> bool:
+        return bool(self.allowed.intersection(user.roles))
+
+    def __call__(self, user: User = Depends(get_current_user)) -> User:
+        if not self.allows(user):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_DETAIL)
         return user
 
-    return _check
+
+FORBIDDEN_DETAIL = "You don't have permission to do that."
+
+
+def require_role(*allowed: Role) -> RoleRequirement:
+    """Dependency factory: allow the request if the user holds any of `allowed`.
+
+    Use as `Depends(require_role(Role.ADMIN))`, or `require_role(...).allows(user)` for
+    WebSocket commands. Never inline role checks.
+    """
+    return RoleRequirement(*allowed)
+
+
+def user_from_token(db: Session, token: str) -> User | None:
+    """The active user a JWT belongs to, or None (used by the WebSocket handshake)."""
+    user_id = decode_access_token(token)
+    if user_id is None:
+        return None
+    user = UserRepository(db).get_by_id(user_id)
+    return user if user is not None and user.is_active else None
 
 
 def get_runtime(request: Request) -> AuctionRuntime:
