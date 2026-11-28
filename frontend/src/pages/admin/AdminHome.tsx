@@ -14,6 +14,7 @@ const SECTIONS: Section[] = [
   { label: 'Users and roles', to: '/admin/users' },
   { label: 'Players' },
   { label: 'Live monitor' },
+  { label: 'Live debug', to: '/live-debug' },
   { label: 'Results' },
 ]
 

@@ -50,3 +50,16 @@ ruff check backend && npm --prefix frontend run lint
 | POST | `/api/v1/auctions/{id}/imports/{import_id}/confirm` | admin (save valid rows, `append` or `replace` (draft only), optionally keeping chosen duplicates) |
 
 Sample files are in `sample_data/`: `template.xlsx` and a 100-player `sample_players.csv`.
+
+## Realtime (WebSocket)
+
+One room per auction at `ws://<host>/api/v1/auctions/{id}/ws` (Vite proxies it in dev).
+
+1. Send `{"type": "auth", "token": "<jwt>"}` first (within 10 s). Browsers can't set headers on a WebSocket, and a token in the URL ends up in logs.
+2. The server answers with a full `state_sync`: the live state, the last 50 chat messages, who is muted and who you are. Every reconnect gets the same.
+3. Then events stream in: `lot_shown`, `lot_started`, `bid_placed`, `going`, `lot_sold`, `timer_tick`, `chat_message` and the rest (`backend/app/realtime/events.py`, mirrored in `frontend/src/api/realtime.ts`). Bidders also get their own `bid_eligibility` after each change.
+4. Commands: `action` (auctioneer/admin), `bid` (bidders), `chat_send` (everyone), `chat_delete` / `chat_mute` / `chat_unmute` (admin), `ping`, `resync`. Add a `ref` to get an `ack` or `error` with the same `ref`.
+
+Chat is also on REST: `GET/POST /api/v1/auctions/{id}/chat`, `DELETE /chat/{message_id}`, `PUT/DELETE /chat/mutes/{user_id}` (admin).
+
+The frontend uses `useAuctionSocket(auctionId)` (auto-reconnect with backoff). Open `/live-debug/{auctionId}` in a few browsers to watch events end to end.

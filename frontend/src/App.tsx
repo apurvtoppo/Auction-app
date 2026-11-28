@@ -11,6 +11,7 @@ import { ImportWizardPage } from './pages/admin/import/ImportWizardPage'
 import { AuctioneerStage } from './pages/auctioneer/AuctioneerStage'
 import { BidderHome } from './pages/bidder/BidderHome'
 import { ChooseRolePage } from './pages/ChooseRolePage'
+import { LiveDebugPage } from './pages/LiveDebugPage'
 import { LoginPage } from './pages/LoginPage'
 import { UsersPage } from './pages/admin/users/UsersPage'
 import { SpectatorDisplay } from './pages/spectator/SpectatorDisplay'
@@ -37,6 +38,8 @@ export function App() {
       <Route path="/auctioneer" element={<RequireRole role="auctioneer"><AuctioneerStage /></RequireRole>} />
       <Route path="/bidder" element={<RequireRole role="bidder"><BidderHome /></RequireRole>} />
       <Route path="/spectator" element={<RequireRole role="spectator"><SpectatorDisplay /></RequireRole>} />
+      <Route path="/live-debug" element={<RequireRole><LiveDebugPage /></RequireRole>} />
+      <Route path="/live-debug/:auctionId" element={<RequireRole><LiveDebugPage /></RequireRole>} />
       <Route path="*" element={<HomeRedirect />} />
     </Routes>
   )
