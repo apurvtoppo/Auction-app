@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
 import type { RowIssue, ValidationReport } from '../../../api/imports'
-import { ErrorNote } from './ErrorNote'
-import { card, primaryButton, secondaryButton } from './ui'
+import { ErrorNote } from '../ErrorNote'
+import { card, primaryButton, secondaryButton } from '../ui'
 
 type Filter = 'all' | RowIssue['status']
 

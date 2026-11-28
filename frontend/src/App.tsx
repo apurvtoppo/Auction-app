@@ -5,11 +5,14 @@ import { RequireRole } from './components/RequireRole'
 import { useAuth } from './hooks/useAuth'
 import { AdminHome } from './pages/admin/AdminHome'
 import { AdminWelcome } from './pages/admin/AdminWelcome'
+import { AuctionSetupPage } from './pages/admin/auctions/AuctionSetupPage'
+import { AuctionsPage } from './pages/admin/auctions/AuctionsPage'
 import { ImportWizardPage } from './pages/admin/import/ImportWizardPage'
 import { AuctioneerStage } from './pages/auctioneer/AuctioneerStage'
 import { BidderHome } from './pages/bidder/BidderHome'
 import { ChooseRolePage } from './pages/ChooseRolePage'
 import { LoginPage } from './pages/LoginPage'
+import { UsersPage } from './pages/admin/users/UsersPage'
 import { SpectatorDisplay } from './pages/spectator/SpectatorDisplay'
 import { homePathFor } from './roles'
 
@@ -27,6 +30,9 @@ export function App() {
       <Route path="/admin" element={<RequireRole role="admin"><AdminHome /></RequireRole>}>
         <Route index element={<AdminWelcome />} />
         <Route path="import" element={<ImportWizardPage />} />
+        <Route path="auctions" element={<AuctionsPage />} />
+        <Route path="auctions/:auctionId" element={<AuctionSetupPage />} />
+        <Route path="users" element={<UsersPage />} />
       </Route>
       <Route path="/auctioneer" element={<RequireRole role="auctioneer"><AuctioneerStage /></RequireRole>} />
       <Route path="/bidder" element={<RequireRole role="bidder"><BidderHome /></RequireRole>} />

@@ -9,11 +9,10 @@ interface Section {
 
 const SECTIONS: Section[] = [
   { label: 'Overview', to: '/admin' },
+  { label: 'Auctions and teams', to: '/admin/auctions' },
   { label: 'Import players', to: '/admin/import' },
-  { label: 'Auctions' },
+  { label: 'Users and roles', to: '/admin/users' },
   { label: 'Players' },
-  { label: 'Teams' },
-  { label: 'Users and roles' },
   { label: 'Live monitor' },
   { label: 'Results' },
 ]
@@ -30,7 +29,7 @@ export function AdminHome() {
                 {s.to ? (
                   <NavLink
                     to={s.to}
-                    end
+                    end={s.to === '/admin'}
                     className={({ isActive }) =>
                       `block rounded-md px-3 py-2 font-medium ${
                         isActive ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-100'

@@ -12,7 +12,7 @@ import {
   type ValidationReport,
 } from '../../../api/imports'
 import { DoneStep } from './DoneStep'
-import { ErrorNote } from './ErrorNote'
+import { ErrorNote } from '../ErrorNote'
 import { toMapping, type DraftMapping } from './mapping'
 import { MappingStep } from './MappingStep'
 import { PreviewStep } from './PreviewStep'

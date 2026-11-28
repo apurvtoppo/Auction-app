@@ -1,9 +1,9 @@
 import { useId } from 'react'
 
 import type { ImportMode, MappingField } from '../../../api/imports'
-import { ErrorNote } from './ErrorNote'
+import { ErrorNote } from '../ErrorNote'
 import { FIELD_INFO, FIELD_ORDER as ORDER, mappingProblem, type DraftMapping } from './mapping'
-import { card, primaryButton, secondaryButton, selectClass } from './ui'
+import { card, primaryButton, secondaryButton, selectClass } from '../ui'
 
 /** Step 3: dropdowns that say which column feeds which player field. */
 export function MappingStep({

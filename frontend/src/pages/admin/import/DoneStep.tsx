@@ -1,5 +1,5 @@
 import type { ImportResult } from '../../../api/imports'
-import { card, primaryButton } from './ui'
+import { card, primaryButton } from '../ui'
 
 /** Step 5: what happened. */
 export function DoneStep({ result, auctionName, onAgain }: { result: ImportResult; auctionName: string; onAgain: () => void }) {
