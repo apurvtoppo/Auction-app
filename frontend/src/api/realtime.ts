@@ -53,6 +53,12 @@ export interface LiveState {
   increment: number
   timer_enabled: boolean
   timer_seconds: number
+  /** null means late bids never add time. */
+  late_bid_reset_seconds: number | null
+  min_players: number
+  max_players: number
+  /** Max players per tier per team. */
+  tier_limits: Record<string, number>
   player: LivePlayer | null
   high_bid: HighBid | null
   next_amount: number | null
@@ -115,6 +121,8 @@ export const STATE_EVENT_TYPES = [
   'lot_sold',
   'lot_unsold',
   'unsold_round_opened',
+  'settings_changed',
+  'team_updated',
 ] as const
 export type StateEventType = (typeof STATE_EVENT_TYPES)[number]
 

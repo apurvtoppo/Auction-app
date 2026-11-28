@@ -231,6 +231,10 @@ class LiveAuctionService:
         auction.unsold_round = True
         self._save(EventType.UNSOLD_ROUND_OPENED)
 
+    def announce(self, event: EventType) -> None:
+        """Tell every screen about a change made elsewhere (settings, team names)."""
+        self.events.append(event)
+
     # ----- bids (rules live in BiddingService) -----
 
     def place_bid(self, auction_id: int, user: User, amount: int) -> Bid:
@@ -276,6 +280,10 @@ class LiveAuctionService:
             increment=auction.increment,
             timer_enabled=auction.timer_enabled,
             timer_seconds=auction.timer_seconds,
+            late_bid_reset_seconds=auction.late_bid_reset_seconds,
+            min_players=auction.min_players,
+            max_players=auction.max_players,
+            tier_limits=auction.tier_limits or {},
             player=PlayerOut.model_validate(lot) if lot else None,
             high_bid=(
                 HighBid(

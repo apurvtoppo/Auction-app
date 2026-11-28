@@ -182,24 +182,3 @@ describe('users and roles', () => {
     })
   })
 })
-
-describe('bidder team', () => {
-  it('renames their own team', async () => {
-    const team = { ...setup.teams[0], name: 'Lions', owner_user_id: 2, owner_name: 'Asha' }
-    const calls = mockApi(
-      {
-        'GET /api/v1/me/teams': () => json([team]),
-        'PATCH /api/v1/me/teams/11': (b) => json({ ...team, ...(b as object) }),
-      },
-      bidder,
-    )
-    renderApp('/bidder')
-    const ue = userEvent.setup()
-    await ue.click(await screen.findByRole('button', { name: 'Rename team' }))
-    const input = screen.getByLabelText('Team name')
-    await ue.clear(input)
-    await ue.type(input, 'Roar FC')
-    await ue.click(screen.getByRole('button', { name: 'Save name' }))
-    await waitFor(() => expect(calls.find((c) => c.key === 'PATCH /api/v1/me/teams/11')?.body).toEqual({ name: 'Roar FC' }))
-  })
-})

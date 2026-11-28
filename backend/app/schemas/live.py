@@ -56,6 +56,10 @@ class LiveState(BaseModel):
     increment: int
     timer_enabled: bool
     timer_seconds: int
+    late_bid_reset_seconds: int | None
+    min_players: int
+    max_players: int
+    tier_limits: dict[str, int]
     player: PlayerOut | None
     high_bid: HighBid | None
     next_amount: int | None = Field(description="The only amount the next bid can be")

@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.core.deps import require_role
+from app.core.deps import get_runtime, require_role
 from app.models.user import Role
+from app.realtime.events import EventType
 from app.repositories.auction_repository import AuctionRepository, LotRepository, TeamRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.auction import (
@@ -21,6 +22,7 @@ from app.schemas.auction import (
     TeamOut,
     TeamUpdate,
 )
+from app.services.auction_runtime import AuctionRuntime
 from app.services.auction_service import AuctionService
 from app.services.player_service import PlayerService
 from app.services.setup_service import SetupService
@@ -94,10 +96,17 @@ def create_team(auction_id: int, body: TeamCreate, svc: TeamService = Depends(_t
 
 
 @router.patch("/{auction_id}/teams/{team_id}", response_model=TeamOut)
-def update_team(
-    auction_id: int, team_id: int, body: TeamUpdate, svc: TeamService = Depends(_teams)
+async def update_team(
+    auction_id: int,
+    team_id: int,
+    body: TeamUpdate,
+    svc: TeamService = Depends(_teams),
+    db: Session = Depends(get_db),
+    runtime: AuctionRuntime = Depends(get_runtime),
 ) -> TeamOut:
-    return svc.update_team(auction_id, team_id, body)
+    team = svc.update_team(auction_id, team_id, body)
+    await runtime.run(auction_id, db, lambda live: live.announce(EventType.TEAM_UPDATED))
+    return team
 
 
 @router.delete("/{auction_id}/teams/{team_id}", status_code=status.HTTP_204_NO_CONTENT)
