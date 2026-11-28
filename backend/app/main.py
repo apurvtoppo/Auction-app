@@ -10,7 +10,19 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.core.db import init_db
-from app.routers import auctions, auth, bidding_settings, health, imports, live, my_teams, users
+from app.realtime.manager import RoomManager
+from app.routers import (
+    auctions,
+    auth,
+    bidding_settings,
+    chat,
+    health,
+    imports,
+    live,
+    my_teams,
+    realtime,
+    users,
+)
 from app.services.auction_runtime import AuctionRuntime, default_session_scope
 from app.services.errors import ServiceError
 
@@ -21,13 +33,18 @@ API_PREFIX = "/api/v1"
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     init_db()
     yield
+    await app.state.rooms.shutdown()
     await app.state.runtime.shutdown()
 
 
 def create_app() -> FastAPI:
     """Build the app: routers, CORS and error handlers."""
     app = FastAPI(title="Mock Auction API", version="0.1.0", lifespan=lifespan)
-    app.state.runtime = AuctionRuntime(default_session_scope)
+    runtime = AuctionRuntime(default_session_scope)
+    app.state.runtime = runtime
+    # Read the clock through the runtime, so tests that swap the clock affect both.
+    app.state.rooms = RoomManager(lambda: runtime.clock.now_ms())
+    app.state.rooms.attach(runtime.bus)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=get_settings().cors_origin_list,
@@ -56,6 +73,8 @@ def create_app() -> FastAPI:
         live.router,
         imports.router,
         my_teams.router,
+        chat.router,
+        realtime.router,
     )
     for router in routers:
         app.include_router(router, prefix=API_PREFIX)
