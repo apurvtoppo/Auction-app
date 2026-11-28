@@ -21,7 +21,9 @@ export function stageControls(live: LiveState): Control[] {
   const phase = live.phase
   const goingLabel = phase in GOING_NEXT ? GOING_NEXT[phase as keyof typeof GOING_NEXT] : phase === 'going_3' ? 'Going 3 done' : 'Going 1'
   const goingReady = phase === 'bidding' || phase === 'going_1' || phase === 'going_2'
-  const off = (why: string | null, ok: boolean) => (ok ? null : why)
+  const paused = live.status === 'paused'
+  // While paused every button is off for the same reason, so say that instead of a stage hint.
+  const off = (why: string | null, ok: boolean) => (ok ? null : paused ? 'Paused: press Resume' : why)
 
   const startBidOk = isLive && phase === 'showing'
   const goingOk = isLive && goingReady && hasBids

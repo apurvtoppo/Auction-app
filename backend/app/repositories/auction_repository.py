@@ -35,6 +35,16 @@ class AuctionRepository:
         self.db.refresh(auction)
         return auction
 
+    def find_by_name(self, name: str) -> list[Auction]:
+        return list(self.db.scalars(select(Auction).where(Auction.name == name)))
+
+    def delete(self, auction: Auction) -> None:
+        """Delete an auction; teams, players, bids and chat go with it (ON DELETE CASCADE)."""
+        auction.current_lot_id = None
+        self.db.flush()
+        self.db.delete(auction)
+        self.db.commit()
+
     def set_all_team_budgets(
         self, auction: Auction, fields: dict[str, Any], points: int
     ) -> Auction:
