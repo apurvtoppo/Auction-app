@@ -37,3 +37,7 @@ class PayloadTooLargeError(ServiceError):
 
 class UnsupportedFileError(ServiceError):
     status_code = 415
+
+
+class ForbiddenError(ServiceError):
+    status_code = 403

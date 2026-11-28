@@ -4,7 +4,16 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Enum, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
@@ -21,11 +30,34 @@ class AuctionStatus(StrEnum):
 
 
 class LotStatus(StrEnum):
-    """Where a player stands in the auction. Live bidding phases come in slice 4."""
+    """Where a player stands in the auction.
+
+    available: not yet up. in_play: on stage now. sold: drafted (or a pre-assigned captain).
+    unsold: went unsold and waits in the unsold pool.
+    """
 
     AVAILABLE = "available"
+    IN_PLAY = "in_play"
     SOLD = "sold"
     UNSOLD = "unsold"
+
+
+class AuctionPhase(StrEnum):
+    """What is happening to the player on stage (SPEC.md section 4.4).
+
+    idle: no player on stage. showing: player shown, bidding closed. bidding: bids accepted.
+    going_1 / going_2: the auctioneer is counting down; a bid returns to bidding.
+    going_3: bidding closed after Going 3 ("SOLD pending" when there is a high bid).
+    closed: the timer ran out; bidding closed.
+    """
+
+    IDLE = "idle"
+    SHOWING = "showing"
+    BIDDING = "bidding"
+    GOING_1 = "going_1"
+    GOING_2 = "going_2"
+    GOING_3 = "going_3"
+    CLOSED = "closed"
 
 
 class Auction(Base):
@@ -51,10 +83,27 @@ class Auction(Base):
     tier_limits: Mapped[dict[str, int]] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
+    # ----- live state, owned by the server (services/live_auction_service.py) -----
+    phase: Mapped[AuctionPhase] = mapped_column(
+        Enum(AuctionPhase, native_enum=False, length=20), default=AuctionPhase.IDLE
+    )
+    current_lot_id: Mapped[int | None] = mapped_column(
+        ForeignKey("lots.id", ondelete="SET NULL", use_alter=True), nullable=True
+    )
+    unsold_round: Mapped[bool] = mapped_column(default=False)
+    # The clock, as UTC epoch milliseconds. While it runs, `timer_ends_at_ms` is set. While it
+    # is stopped (Going, pause) `timer_remaining_ms` holds what is left. Both None: no timer.
+    timer_ends_at_ms: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    timer_remaining_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
     teams: Mapped[list["Team"]] = relationship(
         back_populates="auction", cascade="all, delete-orphan"
     )
-    lots: Mapped[list["Lot"]] = relationship(back_populates="auction", cascade="all, delete-orphan")
+    lots: Mapped[list["Lot"]] = relationship(
+        back_populates="auction",
+        cascade="all, delete-orphan",
+        foreign_keys="Lot.auction_id",
+    )
 
 
 class Team(Base):
@@ -102,7 +151,7 @@ class Lot(Base):
     )
     sold_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
-    auction: Mapped[Auction] = relationship(back_populates="lots")
+    auction: Mapped[Auction] = relationship(back_populates="lots", foreign_keys=[auction_id])
 
 
 class Bid(Base):

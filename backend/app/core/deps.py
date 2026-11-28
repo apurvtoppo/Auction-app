@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,7 @@ from app.core.db import get_db
 from app.core.security import decode_access_token
 from app.models.user import Role, User
 from app.repositories.user_repository import UserRepository
+from app.services.auction_runtime import AuctionRuntime
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -51,3 +52,9 @@ def require_role(*allowed: Role) -> Callable[..., User]:
         return user
 
     return _check
+
+
+def get_runtime(request: Request) -> AuctionRuntime:
+    """The app's single live auction runtime (locks, timers, events)."""
+    runtime: AuctionRuntime = request.app.state.runtime
+    return runtime

@@ -10,21 +10,24 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.core.db import init_db
-from app.routers import auctions, auth, bidding_settings, health, imports, my_teams, users
+from app.routers import auctions, auth, bidding_settings, health, imports, live, my_teams, users
+from app.services.auction_runtime import AuctionRuntime, default_session_scope
 from app.services.errors import ServiceError
 
 API_PREFIX = "/api/v1"
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     init_db()
     yield
+    await app.state.runtime.shutdown()
 
 
 def create_app() -> FastAPI:
     """Build the app: routers, CORS and error handlers."""
     app = FastAPI(title="Mock Auction API", version="0.1.0", lifespan=lifespan)
+    app.state.runtime = AuctionRuntime(default_session_scope)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=get_settings().cors_origin_list,
@@ -50,6 +53,7 @@ def create_app() -> FastAPI:
         users.router,
         auctions.router,
         bidding_settings.router,
+        live.router,
         imports.router,
         my_teams.router,
     )
