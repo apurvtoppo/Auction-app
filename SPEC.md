@@ -1,60 +1,110 @@
-# Mock Auction App: Product Spec
+# Mock Auction App: Product Spec (v1.1)
+
+> v1.1 (28 Nov 2026): includes Preeti's auction rules and her answers to the open questions.
 
 ## 1. Goal
-A web app to run fun, live **mock auctions** (sports-style player auctions, quiz-show auctions, office games). An admin imports items from an Excel/CSV file, assigns roles to users, and runs a live auction where teams bid in real time. Each role gets its own interface.
+A web app to run fun, live **mock auctions** (sports-style player auctions, quiz-show auctions, office games). An admin imports players from an Excel/CSV file, sets up teams, points and rules, assigns roles to users, and runs a live auction in which teams bid points in real time. Each role gets its own interface.
 
 ## 2. Users and roles
 | Role | Can do | Interface |
 |---|---|---|
-| **Admin** | Create auctions, import items, create users, assign roles/teams, set rules and theme, override anything, export results | Control-panel dashboard |
-| **Auctioneer** | Start/pause lots, accept or reject bids, mark SOLD/UNSOLD, move to next lot | Big-screen "stage" view with large controls |
-| **Bidder** (team owner) | Place bids for their team, see own budget and squad | Mobile-first bidding view, large buttons |
-| **Spectator** | Watch live lot, bid history, leaderboard | Read-only display |
+| **Admin** | Create auctions, import and edit players, create users, assign roles and teams, set rules, points, timer and theme, override anything, export results | Control-panel dashboard |
+| **Auctioneer** | Show the next player, start bidding, run "Going 1 / 2 / 3", confirm the sale with **Sell player**, mark a player unsold, undo the last bid, pick unsold players for re-bidding, set the timer and increment | Big-screen "stage" view with large controls |
+| **Bidder** (team owner) | Bid for their team, rename their own team, see their points and squad | Mobile-first bidding view, large buttons |
+| **Spectator** | Watch the auction (view only) and use the chat. | Read-only display plus chat |
 
-One user has exactly one role per auction. Admin can change roles at any time.
+- A user can have **several roles** (for example Admin + Auctioneer, or Admin + Bidder). The admin assigns roles and can change them at any time. A user who has more than one role picks which view to open.
+- A bidder is linked to exactly one team per auction.
+- A user **cannot hold both the Auctioneer and Bidder roles**. The server rejects that combination. Admin can be combined with either one.
+- Users log in with a username and a 4 to 6 digit PIN set by the admin. There is no public sign-up.
 
 ## 3. Core concepts
-- **Auction**: name, status (draft / live / paused / completed), theme, rules, list of lots.
-- **Lot (item)**: imported row, e.g. name, category, base price, plus any extra columns kept as free-form attributes.
-- **Team**: name, colour, budget, owner (a bidder user), won lots.
-- **Bid**: team, lot, amount, timestamp, accepted flag.
-- **User**: username, display name, role, team (optional), join PIN.
+- **Auction**: name, status (draft / live / paused / completed), theme, rules, list of players, teams.
+- **Player (lot)**: an imported row with name, category, **tier**, **base points**, **captain flag**, plus any extra columns, which are kept as free-form attributes.
+- **Tier**: a label set by the admin, for example A / B / C or Platinum / Gold / Silver.
+- **Team**: name (editable by the admin and by the team's own bidder), colour, points budget, owner (a bidder), drafted players and the price paid for each.
+- **Bid**: team, player, amount in points, timestamp.
+- **Sale**: player, team, final points. A sale exists only once the Auctioneer presses **Sell player**.
+- **Chat message**: author, auction, text, timestamp.
+- **User**: username, display name, roles, PIN.
 
-## 4. Rules (configurable per auction, with these defaults)
-- Starting price = lot's base price.
-- Bid increment: fixed amount, or tiered (e.g. +1 up to 10, +2 above).
-- Lot timer: 30 s, reset to 10 s if a bid lands in the last 10 s.
-- A team cannot bid above its remaining budget.
-- Optional: max lots per team; minimum lots per team.
-- Highest accepted bid when timer ends = SOLD. No bids = UNSOLD.
-- A team cannot outbid itself.
-- Auctioneer can pause, undo the last bid, or force-sell/unsold.
+## 4. Rules (set per auction by the admin; the auctioneer can also change the timer and increment)
+### 4.1 Points
+- Money is **points**, stored as whole numbers. The admin sets the starting points for each team. Every team gets the same amount by default; the admin can adjust a single team.
+- Every player has **base points**. The first bid on a player is the base points. Each later bid is the current bid plus the increment.
+- The increment is a fixed number of points, set by the admin or the auctioneer. It can be changed between players.
+- A team's **Bid** button is disabled whenever the team can't legally make the next bid: not enough points, the team is full, the tier limit is reached, or the team already holds the highest bid. The server checks every bid again; the button state is only a hint.
+- A team must keep enough points to reach the minimum squad size. Maximum bid = remaining points − (players still needed to reach the minimum − 1) × the lowest base points among players still available.
 
-## 5. Data import (the "user-added database")
-- Admin uploads `.xlsx` or `.csv`.
-- Flow: upload → preview first 20 rows → map columns (name, category, base price, others) → validation report (missing names, non-numeric prices, duplicates) → confirm import.
-- Extra columns are stored as lot attributes and shown on the lot card.
-- Provide a downloadable **template file** with sample data.
-- Re-import into the same auction should offer "replace" or "append".
-- Export results to `.xlsx`/`.csv`: lots, buyer team, final price, unsold list, team budgets left.
+### 4.2 Squad limits
+- The admin sets the **minimum and maximum players per team**.
+- The admin sets the **maximum players per tier per team** (for example at most 2 tier-A players).
+- Captains count towards squad size and tier limits.
+
+### 4.3 Captains
+- The admin can mark a player as a captain.
+- Captains are **not auctioned**. Before the auction starts, the admin assigns each captain to a team at 0 points.
+
+### 4.4 Flow of one player
+1. **Show player.** The Auctioneer brings up the next player. Everyone sees the player's details. Bidding is closed.
+2. **Start bid.** The Auctioneer presses **Start bid**. Bidders can now bid.
+3. **Bidding.** Bids are accepted automatically if the server's checks pass. Two bids at the same moment: the first valid one wins and the other bidder sees "You were outbid".
+4. **Going 1 → Going 2 → Going 3.** The Auctioneer presses a button that steps through Going 1, Going 2, Going 3. Each step is shown on every screen.
+   - A new bid during Going cancels the countdown and returns to open bidding.
+   - Each step (Going 1, Going 2, Going 3) needs its own click.
+5. **Sold.** After Going 3, bidding is closed and the screen shows "SOLD to <team> (pending)".
+6. **Sell player.** The Auctioneer presses **Sell player**. Only then is the player drafted to the highest bidder and the points taken from that team.
+7. If nobody bid, the Auctioneer presses **Unsold**.
+- The Auctioneer can **undo the last bid** while bidding is open or during Going.
+- The Admin can do everything the Auctioneer can.
+
+### 4.5 Timer
+- The Admin or the Auctioneer chooses **timer on** or **timer off** for the auction.
+- **Timer off (manual):** bidding ends only through Going 1/2/3 and Sell player, as in 4.4.
+- **Timer on:** the Admin or the Auctioneer sets the seconds per player. The server runs the clock. When it reaches zero, bidding closes and the Auctioneer still has to press **Sell player** (or Unsold).
+- Late bids do not add time by default. An optional setting resets the clock to N seconds when a bid lands in the last N seconds.
+- With the timer on, the Auctioneer can still use Going 1/2/3, which pauses the clock.
+- Pause freezes the timer and blocks bids until Resume.
+
+### 4.6 Unsold players
+- Unsold players go to an **unsold pool**.
+- After every player has been up once, the Auctioneer opens the **unsold round** and **picks** which unsold player comes back next. The bidding flow is the same as 4.4.
+- A returning player starts at the same base points.
+- A player can go unsold again. The Auctioneer can keep re-running the unsold round or end the auction.
+
+### 4.7 End of auction
+- The Auctioneer or the Admin presses **End auction**. The status becomes completed.
+- Teams below the minimum squad size at the end get a warning on the results page.
+
+## 5. Data import and player management
+- The admin uploads `.xlsx` or `.csv`.
+- Flow: upload → preview the first 20 rows → map columns (name, category, **tier**, **base points**, **captain**, others) → validation report (missing names, non-numeric or negative base points, unknown tiers, duplicates) → confirm import.
+- Rows with errors are skipped, and the report lists them. Duplicates (same name, ignoring case and spaces) are flagged and skipped unless the admin keeps them.
+- A **Players** section, where the admin adds, edits or deletes players after import, including tier, base points and the captain flag. Editing is allowed while the auction is a draft, and during a live auction for players not yet up.
+- Extra columns are stored as player attributes and shown on the player card.
+- Provide a downloadable **template file** with sample data, including tier, base points and captain columns.
+- Re-import into the same auction offers "replace" (draft only) or "append".
+- Export results to `.xlsx`/`.csv`: players, buying team, final points, unsold list, team points left.
 
 ## 6. Screens
-**Admin:** auctions list; auction setup (rules, theme); import wizard; users and roles; team setup; live monitor; results and export.
-**Auctioneer:** current lot (large), timer, current high bid and team, bid feed, buttons: Start, Pause, Sold, Unsold, Undo bid, Next lot.
-**Bidder:** current lot card, timer, current price, one big "Bid +X" button, own budget and squad, other teams' remaining budgets.
-**Spectator:** current lot, bid ticker, team leaderboard (budget left, lots won), recently sold list.
+**Admin:** auctions list; auction setup (points, increment, timer, squad and tier limits, theme); import wizard; players section; users and roles; teams; live monitor; results and export.
+**Auctioneer:** current player (large); status (Showing / Bidding / Going 1 / 2 / 3 / Sold-pending); timer if on; current high bid and team; bid feed. Buttons: Show next player, Start bid, Going, Sell player, Unsold, Undo bid, Pause, Unsold round, End auction.
+**Bidder:** current player card, status and timer, current price, one big **Bid +X** button (disabled with the reason shown when the team can't bid), own points and squad, rename own team.
+**Spectator:** current player, bid ticker, all teams.
+**Everyone:**
+- **Team panel**: every team's points left and squad, with the points paid for each player.
+- **Chat window**: anyone in the auction can post. Spectators can chat too. The admin can delete messages and mute a user.
 
 ## 7. Realtime behaviour
 - All connected clients see state changes within about 1 second via WebSocket.
-- The server is the single source of truth for the timer and bid validation. Clients never decide.
-- Concurrent bids: first valid bid received wins; the other gets a clear "outbid" message.
-- Reconnect restores the current state.
+- The server is the single source of truth for the timer, bids, points and sales. Clients never decide.
+- Reconnect restores the current state, including recent chat.
 
 ## 8. Fun layer
-- Themes: Classic, IPL-style, Quiz-show, Retro-arcade (colours, fonts, sounds on/off).
-- Sound/animation on SOLD, countdown tension in the last 5 s.
-- "Simulate bidders" admin button: bots bid randomly, for solo testing.
-- Team colours and logos.
+- Themes: Classic, IPL-style, Quiz-show, Retro-arcade (colours, fonts, sounds on/off). The admin picks the theme; each viewer can mute sound on their own device.
+- Sound and animation on SOLD and during Going 1/2/3, plus countdown tension in the last 5 s when the timer is on.
+- "Simulate bidders" admin button: bots bid randomly for teams that have no connected owner, staying within points and limits, for solo testing.
+- Team colours, with an emoji or initials as the logo in v1.
 
 ## 9. Non-goals (v1)
 - No real payments or real money.
@@ -62,9 +112,11 @@ One user has exactly one role per auction. Admin can change roles at any time.
 - No multi-admin organisations or billing.
 
 ## 10. Acceptance criteria (v1 done when)
-1. Admin imports a 100-row Excel file with a validation report.
-2. Admin creates 4 users with 4 different roles, plus 3 teams with budgets.
-3. A full auction of 10 lots runs with 3 bidder devices, 1 auctioneer and 1 spectator, all in sync.
-4. Budgets and bid rules are enforced server-side.
-5. Results export opens correctly in Excel.
-6. The app works on phone, laptop and projector screens.
+1. The admin imports a 100-row Excel file with tiers, base points and captains, and gets a validation report, then edits a player's tier and base points.
+2. The admin creates users with several roles (including one user with two roles), and 3 teams with points, squad limits and tier limits.
+3. A full auction of 10 players runs with 3 bidder devices, 1 auctioneer and 1 spectator, all in sync, using Start bid, Going 1/2/3 and Sell player, once with the timer on and once with it off.
+4. At least one unsold player is picked by the Auctioneer and re-auctioned in the unsold round.
+5. Points, squad limits, tier limits and bid rules are enforced server-side, and a Bid button is disabled when the team can't bid.
+6. Chat messages appear for every connected user within about 1 second.
+7. The results export opens correctly in Excel.
+8. The app works on phone, laptop and projector screens.
