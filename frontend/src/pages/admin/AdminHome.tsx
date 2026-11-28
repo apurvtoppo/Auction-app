@@ -1,25 +1,56 @@
+import { NavLink, Outlet } from 'react-router-dom'
+
 import { RoleShell } from '../../components/RoleShell'
 
-const SECTIONS = ['Auctions', 'Import players', 'Players', 'Teams', 'Users and roles', 'Live monitor', 'Results']
+interface Section {
+  label: string
+  to?: string
+}
 
-/** Placeholder control panel. Real sections arrive in later slices. */
+const SECTIONS: Section[] = [
+  { label: 'Overview', to: '/admin' },
+  { label: 'Import players', to: '/admin/import' },
+  { label: 'Auctions' },
+  { label: 'Players' },
+  { label: 'Teams' },
+  { label: 'Users and roles' },
+  { label: 'Live monitor' },
+  { label: 'Results' },
+]
+
+/** Admin control panel: section nav on the left, the open section on the right. */
 export function AdminHome() {
   return (
     <RoleShell title="Admin control panel" className="bg-slate-100 text-slate-900" barClassName="bg-white border-b border-slate-200">
-      <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-[14rem_1fr]">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
         <nav aria-label="Admin sections" className="rounded-xl bg-white p-3 shadow-sm">
-          <ul className="space-y-1 text-sm">
+          <ul className="flex gap-1 overflow-x-auto text-sm md:block md:space-y-1">
             {SECTIONS.map((s) => (
-              <li key={s} className="rounded-md px-3 py-2 text-slate-500">
-                {s}
+              <li key={s.label} className="shrink-0">
+                {s.to ? (
+                  <NavLink
+                    to={s.to}
+                    end
+                    className={({ isActive }) =>
+                      `block rounded-md px-3 py-2 font-medium ${
+                        isActive ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-100'
+                      }`
+                    }
+                  >
+                    {s.label}
+                  </NavLink>
+                ) : (
+                  <span className="block rounded-md px-3 py-2 text-slate-400" title="Coming soon">
+                    {s.label}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
         </nav>
-        <section className="rounded-xl bg-white p-6 shadow-sm">
-          <h2 className="font-display text-2xl font-extrabold">Welcome</h2>
-          <p className="mt-2 text-slate-600">Auction setup, imports and user management are coming next.</p>
-        </section>
+        <div className="min-w-0">
+          <Outlet />
+        </div>
       </div>
     </RoleShell>
   )

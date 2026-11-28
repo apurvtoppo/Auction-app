@@ -24,10 +24,11 @@ function detailFrom(body: unknown, fallback: string): string {
   return fallback
 }
 
-/** Fetch JSON from the API with the stored bearer token. Throws ApiError with the server's detail. */
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers)
-  if (init.body !== undefined && !headers.has('Content-Type')) {
+  // FormData sets its own multipart Content-Type with the boundary.
+  const isForm = typeof FormData !== 'undefined' && init.body instanceof FormData
+  if (init.body !== undefined && !isForm && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
   const token = tokenStore.get()
@@ -39,7 +40,22 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   } catch {
     throw new ApiError(0, "Can't reach the server. Check your connection and try again.")
   }
-  const body: unknown = await res.json().catch(() => null)
-  if (!res.ok) throw new ApiError(res.status, detailFrom(body, `Request failed (${res.status}).`))
-  return body as T
+  if (!res.ok) {
+    const body: unknown = await res.json().catch(() => null)
+    throw new ApiError(res.status, detailFrom(body, `Request failed (${res.status}).`))
+  }
+  return res
+}
+
+/** Fetch JSON from the API with the stored bearer token. Throws ApiError with the server's detail. */
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init)
+  if (res.status === 204) return undefined as T
+  return (await res.json().catch(() => null)) as T
+}
+
+/** Fetch a file (for example a template download) as a Blob. */
+export async function apiFetchBlob(path: string, init: RequestInit = {}): Promise<Blob> {
+  const res = await send(path, init)
+  return res.blob()
 }
