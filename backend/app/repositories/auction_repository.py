@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.models.auction import Auction, Bid, Lot
+from app.models.auction import Auction, Bid, Lot, LotStatus, Team
 
 
 class AuctionRepository:
@@ -27,6 +27,83 @@ class AuctionRepository:
         self.db.commit()
         self.db.refresh(auction)
         return auction
+
+    def update(self, auction: Auction, fields: dict[str, Any]) -> Auction:
+        for key, value in fields.items():
+            setattr(auction, key, value)
+        self.db.commit()
+        self.db.refresh(auction)
+        return auction
+
+    def set_all_team_budgets(
+        self, auction: Auction, fields: dict[str, Any], points: int
+    ) -> Auction:
+        """Update the auction and every team's points in one transaction."""
+        try:
+            for key, value in fields.items():
+                setattr(auction, key, value)
+            for team in auction.teams:
+                team.points_budget = points
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        self.db.refresh(auction)
+        return auction
+
+
+class TeamRepository:
+    """Reads and writes `teams`."""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+
+    def get(self, team_id: int) -> Team | None:
+        return self.db.get(Team, team_id)
+
+    def list_for_auction(self, auction_id: int) -> list[Team]:
+        stmt = select(Team).where(Team.auction_id == auction_id).order_by(Team.id)
+        return list(self.db.scalars(stmt))
+
+    def list_owned_by(self, user_id: int) -> list[Team]:
+        stmt = select(Team).where(Team.owner_user_id == user_id).order_by(Team.id)
+        return list(self.db.scalars(stmt))
+
+    def create(self, auction_id: int, fields: dict[str, Any]) -> Team:
+        team = Team(auction_id=auction_id, **fields)
+        self.db.add(team)
+        self.db.commit()
+        self.db.refresh(team)
+        return team
+
+    def update(self, team: Team, fields: dict[str, Any]) -> Team:
+        for key, value in fields.items():
+            setattr(team, key, value)
+        self.db.commit()
+        self.db.refresh(team)
+        return team
+
+    def delete(self, team: Team) -> None:
+        """Delete a team and put its pre-assigned captains back in the pool."""
+        try:
+            stmt = select(Lot).where(Lot.sold_team_id == team.id)
+            for lot in self.db.scalars(stmt):
+                lot.sold_team_id = None
+                lot.sold_points = None
+                lot.status = LotStatus.AVAILABLE
+            self.db.delete(team)
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def drafted_players(self, team_id: int) -> list[Lot]:
+        stmt = (
+            select(Lot)
+            .where(Lot.sold_team_id == team_id, Lot.status == LotStatus.SOLD)
+            .order_by(Lot.position, Lot.id)
+        )
+        return list(self.db.scalars(stmt))
 
 
 class LotRepository:

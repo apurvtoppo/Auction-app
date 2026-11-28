@@ -8,14 +8,48 @@ from app.models.auction import AuctionStatus, LotStatus
 
 # ---------- Auctions ----------
 
+THEMES = ("classic", "ipl", "quiz", "retro")
+Theme = Literal["classic", "ipl", "quiz", "retro"]
+
 
 class AuctionCreate(BaseModel):
-    """Minimal admin input for a new draft auction. Full rules arrive with auction setup."""
+    """Admin input for a new draft auction. Every rule has a sensible default."""
 
     name: str = Field(min_length=1, max_length=120)
     tier_limits: dict[str, int] = Field(
         default_factory=dict, description="Max players per tier per team, e.g. {'A': 2}"
     )
+
+
+class AuctionRulesUpdate(BaseModel):
+    """Admin edit of an auction's rules (SPEC.md section 4). Only the fields sent change."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    theme: Theme | None = None
+    starting_points: int | None = Field(default=None, ge=1, le=10_000_000)
+    apply_points_to_all_teams: bool = Field(
+        default=False, description="Also set every existing team's points to starting_points"
+    )
+    increment: int | None = Field(default=None, ge=1, le=1_000_000)
+    timer_enabled: bool | None = None
+    timer_seconds: int | None = Field(default=None, ge=5, le=600)
+    late_bid_reset_enabled: bool | None = None
+    late_bid_reset_seconds: int | None = Field(default=None, ge=1, le=600)
+    min_players: int | None = Field(default=None, ge=0, le=100)
+    max_players: int | None = Field(default=None, ge=1, le=100)
+    tier_limits: dict[str, int] | None = None
+
+
+class BiddingSettingsUpdate(BaseModel):
+    """What the auctioneer may change (SPEC.md section 4): increment and timer."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    increment: int | None = Field(default=None, ge=1, le=1_000_000)
+    timer_enabled: bool | None = None
+    timer_seconds: int | None = Field(default=None, ge=5, le=600)
+    late_bid_reset_enabled: bool | None = None
+    late_bid_reset_seconds: int | None = Field(default=None, ge=1, le=600)
 
 
 class AuctionOut(BaseModel):
@@ -24,7 +58,91 @@ class AuctionOut(BaseModel):
     id: int
     name: str
     status: AuctionStatus
+    theme: str
+    starting_points: int
+    increment: int
+    timer_enabled: bool
+    timer_seconds: int
+    late_bid_reset_seconds: int | None
+    min_players: int
+    max_players: int
     tier_limits: dict[str, int]
+
+
+# ---------- Teams ----------
+
+HEX_COLOUR = r"^#[0-9A-Fa-f]{6}$"
+
+
+class TeamCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    colour: str = Field(default="#2563eb", pattern=HEX_COLOUR)
+    logo: str = Field(default="", max_length=8, description="An emoji or initials")
+    points_budget: int | None = Field(
+        default=None, ge=0, le=10_000_000, description="Defaults to the auction's starting points"
+    )
+    owner_user_id: int | None = None
+
+
+class TeamUpdate(BaseModel):
+    """Admin edit of a team. Send `owner_user_id: null` to remove the owner."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    colour: str | None = Field(default=None, pattern=HEX_COLOUR)
+    logo: str | None = Field(default=None, max_length=8)
+    points_budget: int | None = Field(default=None, ge=0, le=10_000_000)
+    owner_user_id: int | None = None
+
+
+class TeamRename(BaseModel):
+    """A bidder renaming their own team."""
+
+    name: str = Field(min_length=1, max_length=80)
+
+
+class TeamPlayerOut(BaseModel):
+    id: int
+    name: str
+    tier: str
+    points: int
+    is_captain: bool
+
+
+class TeamOut(BaseModel):
+    id: int
+    auction_id: int
+    name: str
+    colour: str
+    logo: str
+    points_budget: int
+    points_left: int
+    owner_user_id: int | None
+    owner_name: str | None
+    players: list[TeamPlayerOut]
+
+
+class CaptainAssign(BaseModel):
+    """Assign a captain to a team at 0 points, or `team_id: null` to unassign."""
+
+    team_id: int | None
+
+
+class SetupCheck(BaseModel):
+    level: Literal["error", "warning"]
+    message: str
+
+
+class AuctionSetup(BaseModel):
+    """Everything on the admin's auction setup page in one response."""
+
+    auction: AuctionOut
+    teams: list[TeamOut]
+    player_count: int
+    captain_count: int
+    unassigned_captains: list["PlayerOut"]
+    tiers_in_use: dict[str, int] = Field(description="Players per tier")
+    checks: list[SetupCheck] = Field(description="Problems to fix before the auction starts")
+    ready: bool
 
 
 # ---------- Players ----------
@@ -43,6 +161,8 @@ class PlayerOut(BaseModel):
     is_captain: bool
     attributes: dict[str, Any]
     status: LotStatus
+    sold_team_id: int | None
+    sold_points: int | None
 
 
 class PlayerCreate(BaseModel):
@@ -132,3 +252,6 @@ class ImportResult(BaseModel):
     skipped_errors: int
     skipped_duplicates: int
     total_players: int
+
+
+AuctionSetup.model_rebuild()

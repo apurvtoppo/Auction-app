@@ -1,4 +1,4 @@
-"""Admin endpoints for auctions and their players. Thin: all rules live in services."""
+"""Admin endpoints for auctions, rules, teams, captains and players. Rules live in services."""
 
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
@@ -6,9 +6,25 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.deps import require_role
 from app.models.user import Role
-from app.repositories.auction_repository import AuctionRepository, LotRepository
-from app.schemas.auction import AuctionCreate, AuctionOut, PlayerCreate, PlayerOut, PlayerUpdate
-from app.services.player_service import AuctionService, PlayerService
+from app.repositories.auction_repository import AuctionRepository, LotRepository, TeamRepository
+from app.repositories.user_repository import UserRepository
+from app.schemas.auction import (
+    AuctionCreate,
+    AuctionOut,
+    AuctionRulesUpdate,
+    AuctionSetup,
+    CaptainAssign,
+    PlayerCreate,
+    PlayerOut,
+    PlayerUpdate,
+    TeamCreate,
+    TeamOut,
+    TeamUpdate,
+)
+from app.services.auction_service import AuctionService
+from app.services.player_service import PlayerService
+from app.services.setup_service import SetupService
+from app.services.team_service import TeamService
 
 router = APIRouter(
     prefix="/auctions", tags=["auctions"], dependencies=[Depends(require_role(Role.ADMIN))]
@@ -16,7 +32,21 @@ router = APIRouter(
 
 
 def _auctions(db: Session = Depends(get_db)) -> AuctionService:
-    return AuctionService(AuctionRepository(db))
+    return AuctionService(AuctionRepository(db), LotRepository(db), TeamRepository(db))
+
+
+def _teams(db: Session = Depends(get_db)) -> TeamService:
+    return TeamService(
+        AuctionRepository(db), TeamRepository(db), LotRepository(db), UserRepository(db)
+    )
+
+
+def _setup(
+    db: Session = Depends(get_db),
+    auctions: AuctionService = Depends(_auctions),
+    teams: TeamService = Depends(_teams),
+) -> SetupService:
+    return SetupService(auctions, teams, LotRepository(db))
 
 
 def _players(db: Session = Depends(get_db)) -> PlayerService:
@@ -36,6 +66,54 @@ def create_auction(body: AuctionCreate, svc: AuctionService = Depends(_auctions)
 @router.get("/{auction_id}", response_model=AuctionOut)
 def get_auction(auction_id: int, svc: AuctionService = Depends(_auctions)) -> AuctionOut:
     return AuctionOut.model_validate(svc.get(auction_id))
+
+
+@router.patch("/{auction_id}", response_model=AuctionOut)
+def update_rules(
+    auction_id: int, body: AuctionRulesUpdate, svc: AuctionService = Depends(_auctions)
+) -> AuctionOut:
+    return AuctionOut.model_validate(svc.update_rules(auction_id, body))
+
+
+@router.get("/{auction_id}/setup", response_model=AuctionSetup)
+def get_setup(auction_id: int, svc: SetupService = Depends(_setup)) -> AuctionSetup:
+    return svc.overview(auction_id)
+
+
+# ----- Teams -----
+
+
+@router.get("/{auction_id}/teams", response_model=list[TeamOut])
+def list_teams(auction_id: int, svc: TeamService = Depends(_teams)) -> list[TeamOut]:
+    return svc.list_teams(auction_id)
+
+
+@router.post("/{auction_id}/teams", response_model=TeamOut, status_code=status.HTTP_201_CREATED)
+def create_team(auction_id: int, body: TeamCreate, svc: TeamService = Depends(_teams)) -> TeamOut:
+    return svc.create_team(auction_id, body)
+
+
+@router.patch("/{auction_id}/teams/{team_id}", response_model=TeamOut)
+def update_team(
+    auction_id: int, team_id: int, body: TeamUpdate, svc: TeamService = Depends(_teams)
+) -> TeamOut:
+    return svc.update_team(auction_id, team_id, body)
+
+
+@router.delete("/{auction_id}/teams/{team_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_team(auction_id: int, team_id: int, svc: TeamService = Depends(_teams)) -> Response:
+    svc.delete_team(auction_id, team_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/{auction_id}/players/{player_id}/team", response_model=PlayerOut)
+def assign_captain(
+    auction_id: int, player_id: int, body: CaptainAssign, svc: TeamService = Depends(_teams)
+) -> PlayerOut:
+    return PlayerOut.model_validate(svc.assign_captain(auction_id, player_id, body.team_id))
+
+
+# ----- Players -----
 
 
 @router.get("/{auction_id}/players", response_model=list[PlayerOut])

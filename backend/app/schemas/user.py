@@ -47,3 +47,10 @@ class RolesUpdate(BaseModel):
     """Admin input to replace a user's roles."""
 
     roles: list[Role] = Field(min_length=1)
+
+
+class UserUpdate(BaseModel):
+    """Admin edit of a user: display name and/or a new PIN."""
+
+    display_name: str | None = Field(default=None, min_length=1, max_length=100)
+    pin: str | None = Field(default=None, pattern=PIN_PATTERN, description="4 to 6 digits")

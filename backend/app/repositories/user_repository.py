@@ -33,8 +33,25 @@ class UserRepository:
         self.db.refresh(user)
         return user
 
+    def list_by_ids(self, ids: list[int]) -> list[User]:
+        if not ids:
+            return []
+        return list(self.db.scalars(select(User).where(User.id.in_(ids))))
+
+    def update(self, user: User, fields: dict[str, object]) -> User:
+        for key, value in fields.items():
+            setattr(user, key, value)
+        self.db.commit()
+        self.db.refresh(user)
+        return user
+
     def set_roles(self, user: User, roles: list[Role]) -> User:
-        user.role_rows = [UserRole(role=r) for r in roles]
+        # Keep rows for roles the user still holds; replacing them all would insert a
+        # duplicate (user_id, role) before the old row is deleted.
+        wanted = set(roles)
+        kept = [row for row in user.role_rows if row.role in wanted]
+        held = {row.role for row in kept}
+        user.role_rows = kept + [UserRole(role=r) for r in roles if r not in held]
         self.db.commit()
         self.db.refresh(user)
         return user
