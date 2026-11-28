@@ -1,4 +1,4 @@
-"""Auctions (minimal, until auction setup) and the admin's Players section.
+"""The admin's Players section.
 
 SPEC.md section 5: the admin adds, edits or deletes players, including tier, base points and
 the captain flag. Editing is allowed while the auction is a draft, and during a live or paused
@@ -12,36 +12,6 @@ from app.repositories.auction_repository import AuctionRepository, LotRepository
 from app.schemas.auction import PlayerCreate, PlayerUpdate
 from app.services.errors import ConflictError, NotFoundError, ServiceError
 from app.services.player_rules import ATTRIBUTE_MAX, resolve_tier
-
-
-class AuctionService:
-    """Create and look up auctions. Rules, teams and budgets arrive with auction setup."""
-
-    def __init__(self, auctions: AuctionRepository) -> None:
-        self.auctions = auctions
-
-    def list_auctions(self) -> list[Auction]:
-        return self.auctions.list_all()
-
-    def get(self, auction_id: int) -> Auction:
-        auction = self.auctions.get(auction_id)
-        if auction is None:
-            raise NotFoundError("Auction not found.")
-        return auction
-
-    def create(self, name: str, tier_limits: dict[str, int]) -> Auction:
-        """Create a draft auction. Tier names must be unique (ignoring case)."""
-        clean: dict[str, int] = {}
-        for tier, limit in tier_limits.items():
-            label = tier.strip()
-            if not label or len(label) > 30:
-                raise ServiceError("Tier names must be 1 to 30 characters.")
-            if limit < 0:
-                raise ServiceError("Tier limits can't be negative.")
-            if label.casefold() in {t.casefold() for t in clean}:
-                raise ServiceError(f"Tier '{label}' is listed twice.")
-            clean[label] = limit
-        return self.auctions.create(name.strip(), clean)
 
 
 class PlayerService:
@@ -71,6 +41,13 @@ class PlayerService:
         changes = self._clean(auction, data.model_dump(exclude_unset=True))
         if not changes:
             return lot
+        assigned = lot.is_captain and lot.sold_team_id is not None
+        if assigned and ({"tier", "is_captain"} & changes.keys()):
+            if changes.get("tier", lot.tier) != lot.tier or not changes.get("is_captain", True):
+                raise ConflictError(
+                    "This captain is assigned to a team. Unassign them first to change "
+                    "their tier or captain flag."
+                )
         return self.lots.update(lot, changes)
 
     def delete_player(self, auction_id: int, player_id: int) -> None:

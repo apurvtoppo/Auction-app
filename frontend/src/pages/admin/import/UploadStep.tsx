@@ -11,8 +11,8 @@ import {
   type Auction,
   type ImportPreview,
 } from '../../../api/imports'
-import { ErrorNote } from './ErrorNote'
-import { card, primaryButton, secondaryButton, selectClass } from './ui'
+import { ErrorNote } from '../ErrorNote'
+import { card, primaryButton, secondaryButton, selectClass } from '../ui'
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return 'Less than 1 KB'

@@ -1,5 +1,5 @@
 import type { ImportPreview } from '../../../api/imports'
-import { card, primaryButton, secondaryButton } from './ui'
+import { card, primaryButton, secondaryButton } from '../ui'
 
 /** Step 2: show the first rows exactly as read, so the admin can check the right file was used. */
 export function PreviewStep({
