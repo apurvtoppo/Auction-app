@@ -22,6 +22,9 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = get_settings()
+    problems = settings.production_problems()
+    if problems:
+        raise SystemExit("Refusing to seed in production: " + "; ".join(problems))
     init_db()
     with SessionLocal() as db:
         UserService(UserRepository(db)).ensure_admin(

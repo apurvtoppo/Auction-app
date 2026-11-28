@@ -2,11 +2,12 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.core.config import get_settings
 from app.core.db import init_db
@@ -33,6 +34,9 @@ API_PREFIX = "/api/v1"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    problems = get_settings().production_problems()
+    if problems:
+        raise RuntimeError("Refusing to start in production: " + "; ".join(problems))
     init_db()
     yield
     await app.state.rooms.shutdown()
@@ -83,7 +87,30 @@ def create_app() -> FastAPI:
     )
     for router in routers:
         app.include_router(router, prefix=API_PREFIX)
+    if get_settings().frontend_dist:
+        mount_frontend(app, Path(get_settings().frontend_dist))
     return app
+
+
+def mount_frontend(app: FastAPI, dist: Path) -> None:
+    """Serve the built single-page app from `dist`, so one server hosts pages and API.
+
+    Real files are served as they are; any other path gets index.html so React Router can
+    handle it. Paths under /api never fall through to the page.
+    """
+    root = dist.resolve()
+    index = root / "index.html"
+    if not index.is_file():
+        raise RuntimeError(f"FRONTEND_DIST has no index.html: {root}")
+
+    @app.get("/{full_path:path}", include_in_schema=False, response_model=None)
+    async def _spa(full_path: str) -> FileResponse | JSONResponse:
+        if full_path == "api" or full_path.startswith("api/"):
+            return JSONResponse(status_code=404, content={"detail": "Not found"})
+        candidate = (root / full_path).resolve()
+        if full_path and candidate.is_relative_to(root) and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
 app = create_app()
