@@ -22,6 +22,7 @@ from app.routers import (
     lobby,
     my_teams,
     realtime,
+    results,
     users,
 )
 from app.services.auction_runtime import AuctionRuntime, default_session_scope
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     # Read the clock through the runtime, so tests that swap the clock affect both.
     app.state.rooms = RoomManager(lambda: runtime.clock.now_ms())
     app.state.rooms.attach(runtime.bus)
+    runtime.presence = app.state.rooms.user_ids
     app.add_middleware(
         CORSMiddleware,
         allow_origins=get_settings().cors_origin_list,
@@ -77,6 +79,7 @@ def create_app() -> FastAPI:
         my_teams.router,
         chat.router,
         realtime.router,
+        results.router,
     )
     for router in routers:
         app.include_router(router, prefix=API_PREFIX)

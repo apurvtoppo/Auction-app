@@ -8,6 +8,7 @@ import { AdminWelcome } from './pages/admin/AdminWelcome'
 import { AuctionSetupPage } from './pages/admin/auctions/AuctionSetupPage'
 import { AuctionsPage } from './pages/admin/auctions/AuctionsPage'
 import { ImportWizardPage } from './pages/admin/import/ImportWizardPage'
+import { ResultsLobby, ResultsPage } from './pages/admin/results/ResultsPage'
 import { AdminLiveLobby, AdminLivePage } from './pages/admin/live/AdminLivePage'
 import { AuctioneerLobby, AuctioneerStage } from './pages/auctioneer/AuctioneerStage'
 import { BidderHome, BidderLive } from './pages/bidder/BidderHome'
@@ -37,6 +38,8 @@ export function App() {
         <Route path="users" element={<UsersPage />} />
         <Route path="live" element={<AdminLiveLobby />} />
         <Route path="live/:auctionId" element={<AdminLivePage />} />
+        <Route path="results" element={<ResultsLobby />} />
+        <Route path="results/:auctionId" element={<ResultsPage />} />
       </Route>
       <Route path="/auctioneer" element={<RequireRole role="auctioneer"><AuctioneerLobby /></RequireRole>} />
       <Route path="/auctioneer/:auctionId" element={<RequireRole role="auctioneer"><AuctioneerStage /></RequireRole>} />

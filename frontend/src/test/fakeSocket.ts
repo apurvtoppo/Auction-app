@@ -77,6 +77,9 @@ export function liveState(overrides: Partial<LiveState> = {}): LiveState {
   return {
     auction_id: 7,
     name: 'Office Cup',
+    theme: 'classic',
+    sounds_enabled: true,
+    bots: { enabled: false, team_ids: [] },
     status: 'live',
     phase: 'idle',
     round: 'first',

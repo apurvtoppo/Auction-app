@@ -1,6 +1,6 @@
 // Mirrors backend/app/schemas/lobby.py and the bidding-settings endpoint. Keep them in step.
 import { apiFetch } from './client'
-import type { AuctionStatus } from './realtime'
+import type { AuctionStatus, LiveState } from './realtime'
 import type { AuctionRules } from './setup'
 
 export interface AuctionSummary {
@@ -26,5 +26,13 @@ export function updateBiddingSettings(auctionId: number, body: BiddingSettings):
   return apiFetch<AuctionRules>(`/auctions/${auctionId}/bidding-settings`, {
     method: 'PATCH',
     body: JSON.stringify(body),
+  })
+}
+
+/** Admin: switch the "Simulate bidders" bots on or off. */
+export function setBots(auctionId: number, enabled: boolean): Promise<LiveState> {
+  return apiFetch<LiveState>(`/auctions/${auctionId}/live/bots`, {
+    method: 'PUT',
+    body: JSON.stringify({ enabled }),
   })
 }

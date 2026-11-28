@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 
 import { errorText } from '../../../api/errors'
 import { THEMES, THEME_LABELS, updateRules, type AuctionRules, type RulesUpdate } from '../../../api/setup'
+import { themeOf } from '../../../themes/themes'
 import { ErrorNote } from '../ErrorNote'
 import { buildRulesUpdate, draftFrom, newTierKey, type Draft, type TierRow } from './rulesForm'
 import { card, inputClass, labelClass, primaryButton, secondaryButton, selectClass } from '../ui'
@@ -118,7 +119,10 @@ export function RulesCard({ auction, hasTeams }: { auction: AuctionRules; hasTea
               </option>
             ))}
           </select>
+          <p className="mt-1 text-sm text-slate-500">{themeOf(d.theme).blurb} The auctioneer, bidder and spectator screens follow it live.</p>
         </div>
+        <Toggle label="Play sounds (SOLD, Going and the last 5 seconds)" checked={d.soundsEnabled} disabled={ended} onChange={(v) => set('soundsEnabled', v)} />
+        <p className="text-sm text-slate-500">Each person can still mute their own device.</p>
       </Group>
 
       {localError && <ErrorNote>{localError}</ErrorNote>}

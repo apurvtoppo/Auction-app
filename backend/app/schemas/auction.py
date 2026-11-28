@@ -26,6 +26,7 @@ class AuctionRulesUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=120)
     theme: Theme | None = None
+    sounds_enabled: bool | None = None
     starting_points: int | None = Field(default=None, ge=1, le=10_000_000)
     apply_points_to_all_teams: bool = Field(
         default=False, description="Also set every existing team's points to starting_points"
@@ -59,6 +60,7 @@ class AuctionOut(BaseModel):
     name: str
     status: AuctionStatus
     theme: str
+    sounds_enabled: bool
     starting_points: int
     increment: int
     timer_enabled: bool

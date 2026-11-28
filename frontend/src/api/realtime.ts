@@ -44,9 +44,21 @@ export interface TimerState {
   server_time_ms: number
 }
 
+/** "Simulate bidders": bots bid for teams with no connected owner. */
+export interface BotsState {
+  enabled: boolean
+  /** The teams the bots are playing right now. */
+  team_ids: number[]
+}
+
 export interface LiveState {
   auction_id: number
   name: string
+  /** classic, ipl, quiz or retro. */
+  theme: string
+  /** The admin's switch. Each viewer can still mute their own device. */
+  sounds_enabled: boolean
+  bots: BotsState
   status: AuctionStatus
   phase: AuctionPhase
   round: 'first' | 'unsold'
@@ -123,6 +135,7 @@ export const STATE_EVENT_TYPES = [
   'unsold_round_opened',
   'settings_changed',
   'team_updated',
+  'bots_changed',
 ] as const
 export type StateEventType = (typeof STATE_EVENT_TYPES)[number]
 

@@ -9,13 +9,14 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.deps import get_current_user, get_runtime, require_role
 from app.models.user import Role, User
-from app.schemas.live import BidEligibility, BidIn, LiveState, ShowPlayerIn
+from app.schemas.live import BidEligibility, BidIn, BotsIn, LiveState, ShowPlayerIn
 from app.services.auction_runtime import AuctionRuntime
 from app.services.live_auction_service import LiveAuctionService
 
 router = APIRouter(prefix="/auctions/{auction_id}/live", tags=["live auction"])
 _control = require_role(Role.ADMIN, Role.AUCTIONEER)
 _bidder = require_role(Role.BIDDER)
+_admin = require_role(Role.ADMIN)
 
 
 async def _do(
@@ -63,6 +64,21 @@ async def place_bid(
     runtime: AuctionRuntime = Depends(get_runtime),
 ) -> LiveState:
     return await _do(runtime, db, auction_id, "place_bid", user, body.amount)
+
+
+# ----- admin -----
+
+
+@router.put("/bots", response_model=LiveState)
+async def simulate_bidders(
+    auction_id: int,
+    body: BotsIn,
+    _user: User = Depends(_admin),
+    db: Session = Depends(get_db),
+    runtime: AuctionRuntime = Depends(get_runtime),
+) -> LiveState:
+    """Simulate bidders: bots bid for teams with no connected owner, within every rule."""
+    return await runtime.set_bots(auction_id, db, body.enabled)
 
 
 # ----- auctioneer and admin -----

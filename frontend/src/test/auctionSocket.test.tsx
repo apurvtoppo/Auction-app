@@ -55,6 +55,9 @@ function liveState(overrides: Partial<LiveState> = {}): LiveState {
   return {
     auction_id: 7,
     name: 'Cup',
+    theme: 'classic',
+    sounds_enabled: true,
+    bots: { enabled: false, team_ids: [] },
     status: 'live',
     phase: 'bidding',
     round: 'first',

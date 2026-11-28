@@ -27,9 +27,10 @@ from app.repositories.auction_repository import (
     TeamRepository,
 )
 from app.schemas.auction import PlayerOut, TeamOut
-from app.schemas.live import BidEligibility, BidOut, HighBid, LiveState, TimerState
+from app.schemas.live import BidEligibility, BidOut, BotsState, HighBid, LiveState, TimerState
 from app.services import auction_timer
-from app.services.bidding_service import BiddingService, next_amount
+from app.services.bidding_service import OPEN_PHASES, BiddingService, next_amount
+from app.services.bot_service import BotBidder
 from app.services.clock import Clock
 from app.services.errors import ConflictError, NotFoundError, ServiceError
 
@@ -56,6 +57,12 @@ SELLABLE = frozenset({AuctionPhase.GOING_3, AuctionPhase.CLOSED})
 # Returns the readiness errors from the setup page; empty means the auction can start.
 ReadinessCheck = Callable[[int], list[str]]
 TeamViews = Callable[[int], list[TeamOut]]
+# Whether "Simulate bidders" is on, and which teams the bots play (kept by the runtime).
+BotStatus = Callable[[int], BotsState]
+
+
+def _no_bots(_auction_id: int) -> BotsState:
+    return BotsState(enabled=False, team_ids=[])
 
 
 class LiveAuctionService:
@@ -70,6 +77,7 @@ class LiveAuctionService:
         clock: Clock,
         readiness: ReadinessCheck,
         team_views: TeamViews,
+        bot_status: BotStatus = _no_bots,
     ) -> None:
         self.auctions = auctions
         self.lots = lots
@@ -78,6 +86,7 @@ class LiveAuctionService:
         self.clock = clock
         self.readiness = readiness
         self.team_views = team_views
+        self.bot_status = bot_status
         self.bidding = BiddingService(auctions, lots, teams, bids, clock)
         self.events: list[EventType] = []
 
@@ -245,6 +254,25 @@ class LiveAuctionService:
     def bid_eligibility(self, auction_id: int, user: User) -> BidEligibility:
         return self.bidding.eligibility(auction_id, user)
 
+    def bot_turn(self, auction_id: int, team_ids: list[int], bots: BotBidder) -> Bid | None:
+        """One "Simulate bidders" turn: maybe one bot bids, through the normal bid checks.
+
+        `team_ids` are the teams with no connected owner; only those may be played by bots.
+        """
+        auction = self.auctions.get(auction_id)
+        if auction is None or auction.status != AuctionStatus.LIVE:
+            return None
+        if auction.phase not in OPEN_PHASES:
+            return None
+        lot = self.lots.get(auction.current_lot_id) if auction.current_lot_id else None
+        teams = [t for t in self.teams.list_for_auction(auction_id) if t.id in set(team_ids)]
+        choice = bots.choose(auction, lot, teams)
+        if choice is None:
+            return None
+        bid = self.bidding.place_bot_bid(auction_id, choice.team_id, choice.amount)
+        self.events.append(EventType.BID_PLACED)
+        return bid
+
     # ----- clock -----
 
     def settle_clock(self, auction_id: int) -> bool:
@@ -274,6 +302,9 @@ class LiveAuctionService:
         return LiveState(
             auction_id=auction.id,
             name=auction.name,
+            theme=auction.theme,
+            sounds_enabled=auction.sounds_enabled,
+            bots=self.bot_status(auction.id),
             status=auction.status,
             phase=auction.phase,
             round="unsold" if auction.unsold_round else "first",

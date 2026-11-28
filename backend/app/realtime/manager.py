@@ -82,6 +82,10 @@ class RoomManager:
             del self._rooms[conn.auction_id]
             self._stop_ticks(conn.auction_id)
 
+    def user_ids(self, auction_id: int) -> set[int]:
+        """Who is connected to this auction right now (used to pick the bots' teams)."""
+        return {c.viewer.user_id for c in self._rooms.get(auction_id, ())}
+
     def room_size(self, auction_id: int) -> int:
         return len(self._rooms.get(auction_id, ()))
 

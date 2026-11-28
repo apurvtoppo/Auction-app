@@ -1,5 +1,9 @@
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
+
+import { errorText } from '../../../api/errors'
+import { setBots } from '../../../api/live'
 
 import { CONTROL_ACTIONS, type LiveState } from '../../../api/realtime'
 import { AuctionLobby } from '../../../components/live/AuctionLobby'
@@ -62,6 +66,9 @@ function Monitor({ live, socket }: { live: LiveState; socket: LiveAuction }) {
           {phase.label}
         </span>
         <ConnectionPill status={socket.status} className="text-slate-600" />
+        <Link to={`/admin/results/${live.auction_id}`} className="ml-auto text-sm font-semibold text-indigo-700 hover:underline">
+          {live.status === 'completed' ? 'See the results →' : 'Results so far →'}
+        </Link>
       </header>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -104,6 +111,7 @@ function Monitor({ live, socket }: { live: LiveState; socket: LiveAuction }) {
           </section>
 
           <AdminControls live={live} socket={socket} />
+          <BotsCard live={live} />
           <BiddingSettingsForm
             key={`${live.increment}-${live.timer_enabled}-${live.timer_seconds}-${live.late_bid_reset_seconds}`}
             live={live}
@@ -210,6 +218,44 @@ function AdminControls({ live, socket }: { live: LiveState; socket: LiveAuction 
           )}
         </div>
       )}
+    </section>
+  )
+}
+
+/** "Simulate bidders" (SPEC.md section 8): bots bid for teams whose owner isn't connected. */
+function BotsCard({ live }: { live: LiveState }) {
+  const toggle = useMutation({ mutationFn: (enabled: boolean) => setBots(live.auction_id, enabled) })
+  const on = live.bots.enabled
+  const botTeams = live.teams.filter((t) => live.bots.team_ids.includes(t.id))
+  const ended = live.status === 'completed'
+  return (
+    <section aria-label="Simulate bidders" className={`${card} space-y-3`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-display text-lg font-extrabold">Simulate bidders</h3>
+          <p className="text-sm text-slate-600">
+            Bots bid for teams with no connected owner, within points, squad and tier limits. They never press Going or Sell.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          className={on ? secondaryButton : primaryButton}
+          disabled={toggle.isPending || (ended && !on)}
+          onClick={() => toggle.mutate(!on)}
+        >
+          {on ? 'Stop bots' : 'Start bots'}
+        </button>
+      </div>
+      {on && (
+        <p className="text-sm text-slate-700" role="status">
+          {botTeams.length === 0
+            ? 'Every team’s owner is connected, so the bots are waiting.'
+            : `Bots are playing ${botTeams.map((t) => t.name).join(', ')}.`}
+        </p>
+      )}
+      {toggle.isError && <p className="text-sm font-medium text-red-700">{errorText(toggle.error)}</p>}
     </section>
   )
 }

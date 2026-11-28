@@ -45,11 +45,25 @@ class TimerState(BaseModel):
     server_time_ms: int
 
 
+class BotsState(BaseModel):
+    """'Simulate bidders' (SPEC.md section 8): bots bid for teams with no connected owner."""
+
+    enabled: bool
+    team_ids: list[int] = Field(description="Teams the bots are playing right now")
+
+
+class BotsIn(BaseModel):
+    enabled: bool
+
+
 class LiveState(BaseModel):
     """Everything a screen needs to draw the live auction. This is the `state_sync` payload."""
 
     auction_id: int
     name: str
+    theme: str = Field(description="classic, ipl, quiz or retro")
+    sounds_enabled: bool = Field(description="The admin's switch; each viewer can still mute")
+    bots: BotsState
     status: AuctionStatus
     phase: AuctionPhase
     round: Literal["first", "unsold"]

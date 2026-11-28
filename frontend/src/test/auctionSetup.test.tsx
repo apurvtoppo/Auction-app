@@ -14,6 +14,7 @@ const rules: AuctionRules = {
   name: 'Office Cup',
   status: 'draft',
   theme: 'classic',
+  sounds_enabled: true,
   starting_points: 1000,
   increment: 10,
   timer_enabled: false,
