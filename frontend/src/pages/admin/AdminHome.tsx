@@ -13,7 +13,7 @@ const SECTIONS: Section[] = [
   { label: 'Import players', to: '/admin/import' },
   { label: 'Users and roles', to: '/admin/users' },
   { label: 'Players' },
-  { label: 'Live monitor' },
+  { label: 'Live monitor', to: '/admin/live' },
   { label: 'Live debug', to: '/live-debug' },
   { label: 'Results' },
 ]

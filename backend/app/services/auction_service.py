@@ -117,6 +117,12 @@ class AuctionService:
         new_increment = changes.get("increment", auction.increment)
         if new_increment != auction.increment and auction.phase != AuctionPhase.IDLE:
             raise ConflictError("The increment can be changed between players, not during one.")
+        timer_changed = any(
+            k in changes and changes[k] != getattr(auction, k)
+            for k in ("timer_enabled", "timer_seconds")
+        )
+        if timer_changed and auction.phase != AuctionPhase.IDLE:
+            raise ConflictError("The timer can be changed between players, not during one.")
         min_players = changes.get("min_players", auction.min_players)
         max_players = changes.get("max_players", auction.max_players)
         if min_players > max_players:

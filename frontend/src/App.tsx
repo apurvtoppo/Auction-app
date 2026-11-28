@@ -8,13 +8,14 @@ import { AdminWelcome } from './pages/admin/AdminWelcome'
 import { AuctionSetupPage } from './pages/admin/auctions/AuctionSetupPage'
 import { AuctionsPage } from './pages/admin/auctions/AuctionsPage'
 import { ImportWizardPage } from './pages/admin/import/ImportWizardPage'
-import { AuctioneerStage } from './pages/auctioneer/AuctioneerStage'
-import { BidderHome } from './pages/bidder/BidderHome'
+import { AdminLiveLobby, AdminLivePage } from './pages/admin/live/AdminLivePage'
+import { AuctioneerLobby, AuctioneerStage } from './pages/auctioneer/AuctioneerStage'
+import { BidderHome, BidderLive } from './pages/bidder/BidderHome'
 import { ChooseRolePage } from './pages/ChooseRolePage'
 import { LiveDebugPage } from './pages/LiveDebugPage'
 import { LoginPage } from './pages/LoginPage'
 import { UsersPage } from './pages/admin/users/UsersPage'
-import { SpectatorDisplay } from './pages/spectator/SpectatorDisplay'
+import { SpectatorDisplay, SpectatorLobby } from './pages/spectator/SpectatorDisplay'
 import { homePathFor } from './roles'
 
 function HomeRedirect() {
@@ -34,10 +35,15 @@ export function App() {
         <Route path="auctions" element={<AuctionsPage />} />
         <Route path="auctions/:auctionId" element={<AuctionSetupPage />} />
         <Route path="users" element={<UsersPage />} />
+        <Route path="live" element={<AdminLiveLobby />} />
+        <Route path="live/:auctionId" element={<AdminLivePage />} />
       </Route>
-      <Route path="/auctioneer" element={<RequireRole role="auctioneer"><AuctioneerStage /></RequireRole>} />
+      <Route path="/auctioneer" element={<RequireRole role="auctioneer"><AuctioneerLobby /></RequireRole>} />
+      <Route path="/auctioneer/:auctionId" element={<RequireRole role="auctioneer"><AuctioneerStage /></RequireRole>} />
       <Route path="/bidder" element={<RequireRole role="bidder"><BidderHome /></RequireRole>} />
-      <Route path="/spectator" element={<RequireRole role="spectator"><SpectatorDisplay /></RequireRole>} />
+      <Route path="/bidder/:auctionId" element={<RequireRole role="bidder"><BidderLive /></RequireRole>} />
+      <Route path="/spectator" element={<RequireRole role="spectator"><SpectatorLobby /></RequireRole>} />
+      <Route path="/spectator/:auctionId" element={<RequireRole role="spectator"><SpectatorDisplay /></RequireRole>} />
       <Route path="/live-debug" element={<RequireRole><LiveDebugPage /></RequireRole>} />
       <Route path="/live-debug/:auctionId" element={<RequireRole><LiveDebugPage /></RequireRole>} />
       <Route path="*" element={<HomeRedirect />} />

@@ -30,6 +30,8 @@ class EventType(StrEnum):
     LOT_SOLD = "lot_sold"
     LOT_UNSOLD = "lot_unsold"
     UNSOLD_ROUND_OPENED = "unsold_round_opened"
+    SETTINGS_CHANGED = "settings_changed"  # increment or timer changed
+    TEAM_UPDATED = "team_updated"  # a team was renamed or edited
     # Once a second while the clock runs (`data`: remaining_ms, ends_at_ms, server_time_ms)
     TIMER_TICK = "timer_tick"
     # Sent to one connection on connect, reconnect or `resync` (payload: `state` and `data`)
