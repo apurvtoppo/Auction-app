@@ -29,3 +29,11 @@ class ConflictError(ServiceError):
 
 class NotFoundError(ServiceError):
     status_code = 404
+
+
+class PayloadTooLargeError(ServiceError):
+    status_code = 413
+
+
+class UnsupportedFileError(ServiceError):
+    status_code = 415

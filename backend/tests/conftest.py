@@ -17,6 +17,7 @@ from app.main import create_app
 from app.models.user import Role
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import login_throttle
+from app.services.import_staging import import_staging
 from app.services.user_service import UserService
 
 
@@ -38,11 +39,13 @@ def db() -> Iterator[Session]:
 @pytest.fixture()
 def client(db: Session) -> Iterator[TestClient]:
     login_throttle._state.clear()
+    import_staging.clear()
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db
     with TestClient(app) as c:
         yield c
     login_throttle._state.clear()
+    import_staging.clear()
 
 
 @pytest.fixture()
