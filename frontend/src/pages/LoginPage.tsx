@@ -6,6 +6,7 @@ import { authConfig } from '../api/auth'
 import { ApiError } from '../api/client'
 import type { User } from '../api/types'
 import { Backdrop } from '../components/Backdrop'
+import { setFlashNotice } from '../components/noticeStore'
 import { GoogleButton } from '../components/GoogleButton'
 import { useAuth } from '../hooks/useAuth'
 import { homePathFor } from '../roles'
@@ -185,6 +186,19 @@ function LoginForm({ googleClientId, onDone }: { googleClientId: string | null; 
   )
 }
 
+const PROFILE_CREATED = 'Profile created successfully, contact admin for higher roles'
+
+/** Leave the "profile created" message for the screen the new user lands on. */
+function created(me: User): User {
+  setFlashNotice(PROFILE_CREATED)
+  return me
+}
+
+/** Google on the Create profile tab may sign in an existing account; staff don't need the hint. */
+function createdIfSpectator(me: User): User {
+  return me.roles.length === 1 && me.roles[0] === 'spectator' ? created(me) : me
+}
+
 function SignupForm({ googleClientId, onDone }: { googleClientId: string | null; onDone: (me: User) => void }) {
   const { signUp, signInWithGoogle } = useAuth()
   const [name, setName] = useState('')
@@ -210,7 +224,7 @@ function SignupForm({ googleClientId, onDone }: { googleClientId: string | null;
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (canSubmit) void run(() => signUp(name.trim(), email.trim()))
+    if (canSubmit) void run(() => signUp(name.trim(), email.trim()).then(created))
   }
 
   return (
@@ -246,10 +260,7 @@ function SignupForm({ googleClientId, onDone }: { googleClientId: string | null;
         />
         {email.trim() !== '' && !emailOk && <p className="mt-1.5 text-xs text-red-700">Enter a valid email address.</p>}
       </div>
-      <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
-        New profiles join as <strong>spectators</strong> and need no PIN. The admin can make you a bidder, auctioneer
-        or admin and give you a PIN.
-      </p>
+      <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">Join the application to view the auction</p>
 
       {error && <ErrorText>{error}</ErrorText>}
 
@@ -263,7 +274,7 @@ function SignupForm({ googleClientId, onDone }: { googleClientId: string | null;
           <GoogleButton
             clientId={googleClientId}
             text="signup_with"
-            onCredential={(credential) => void run(() => signInWithGoogle(credential, undefined, name.trim()))}
+            onCredential={(credential) => void run(() => signInWithGoogle(credential, undefined, name.trim()).then(createdIfSpectator))}
           />
           <p className="text-center text-xs text-slate-500">With Google, we use the name above, or your Google name.</p>
         </>

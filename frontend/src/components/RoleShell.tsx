@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { useAuth } from '../hooks/useAuth'
 import { Backdrop } from './Backdrop'
+import { FlashNotice } from './FlashNotice'
 
 /** Thin top bar shared by every role view: who is logged in, switch view, log out. */
 export function RoleShell({
@@ -52,6 +53,7 @@ export function RoleShell({
           </button>
         </div>
       </header>
+      <FlashNotice />
       <main className="px-4 py-6 sm:px-6">{children}</main>
     </div>
   )
