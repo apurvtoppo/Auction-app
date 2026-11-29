@@ -394,3 +394,44 @@ def test_setup_overview_lists_what_to_fix(client, headers, auction_id, bidders) 
     setup = client.get(url, headers=headers).json()
     assert setup["ready"] is True  # only warnings left
     assert setup["teams"][0]["players"][0]["name"] == "Cap"
+
+
+# ---------- Delete and edit an auction ----------
+
+
+def test_admin_renames_and_deletes_a_draft_auction(
+    client, headers, auction_id, bidders, db
+) -> None:
+    from sqlalchemy import func, select
+
+    from app.models.auction import Lot, Team
+
+    assert rules(client, headers, auction_id, {"name": "Summer Cup"}).json()["name"] == "Summer Cup"
+    team(client, headers, auction_id, name="Reds", owner_user_id=bidders[0])
+    player(client, headers, auction_id, name="Asha")
+    res = client.delete(f"{API}/auctions/{auction_id}", headers=headers)
+    assert res.status_code == 204
+    assert client.get(f"{API}/auctions/{auction_id}", headers=headers).status_code == 404
+    assert db.scalar(select(func.count()).select_from(Lot)) == 0
+    assert db.scalar(select(func.count()).select_from(Team)) == 0
+
+
+@pytest.mark.parametrize("status", [AuctionStatus.LIVE, AuctionStatus.PAUSED])
+def test_running_auction_cant_be_deleted(client, headers, auction_id, db, status) -> None:
+    set_status(db, auction_id, status)
+    res = client.delete(f"{API}/auctions/{auction_id}", headers=headers)
+    assert res.status_code == 409
+    assert "End it before deleting" in res.json()["detail"]
+
+
+def test_completed_auction_can_be_deleted(client, headers, auction_id, db) -> None:
+    set_status(db, auction_id, AuctionStatus.COMPLETED)
+    assert client.delete(f"{API}/auctions/{auction_id}", headers=headers).status_code == 204
+
+
+def test_only_admin_deletes_auctions(client, users, auction_id) -> None:
+    users.create_user("caller", "Caller", "2222", [Role.AUCTIONEER])
+    res = client.delete(
+        f"{API}/auctions/{auction_id}", headers=auth_header(client, "caller", "2222")
+    )
+    assert res.status_code == 403

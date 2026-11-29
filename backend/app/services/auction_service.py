@@ -67,6 +67,17 @@ class AuctionService:
         """Create a draft auction with default rules. Tier names must be unique (ignoring case)."""
         return self.auctions.create(name.strip(), clean_tier_limits(tier_limits))
 
+    def delete(self, auction_id: int) -> None:
+        """Delete an auction with its players, teams, bids and chat.
+
+        A running or paused auction can't be deleted: end it first, so no screen is left
+        mid-bid. Draft and completed auctions can go.
+        """
+        auction = self.get(auction_id)
+        if auction.status in (AuctionStatus.LIVE, AuctionStatus.PAUSED):
+            raise ConflictError("This auction is running. End it before deleting it.")
+        self.auctions.delete(auction)
+
     def update_rules(self, auction_id: int, data: AuctionRulesUpdate) -> Auction:
         """Admin edit of any rule. Squad, tier and points rules can change only in draft."""
         auction = self.get(auction_id)

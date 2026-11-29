@@ -180,6 +180,15 @@ class AuctionRuntime:
             with contextlib.suppress(asyncio.CancelledError):
                 await task
 
+    def forget(self, auction_id: int) -> None:
+        """Drop everything held for a deleted auction: its timer, bots and lock."""
+        timer = self._timers.pop(auction_id, None)
+        if timer is not None:
+            timer.cancel()
+        self._stop_bots(auction_id)
+        self._bot_seeds.pop(auction_id, None)
+        self._locks.pop(auction_id, None)
+
     def timer_task(self, auction_id: int) -> asyncio.Task[None] | None:
         return self._timers.get(auction_id)
 

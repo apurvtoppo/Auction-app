@@ -74,6 +74,11 @@ export function createAuction(name: string): Promise<Auction> {
   return apiFetch<Auction>('/auctions', { method: 'POST', body: JSON.stringify({ name }) })
 }
 
+/** Admin: delete a draft or finished auction with everything in it. */
+export function deleteAuction(auctionId: number): Promise<void> {
+  return apiFetch<void>(`/auctions/${auctionId}`, { method: 'DELETE' })
+}
+
 export function downloadTemplate(): Promise<Blob> {
   return apiFetchBlob('/imports/template')
 }
