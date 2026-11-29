@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth } from '../hooks/useAuth'
+import { Backdrop } from './Backdrop'
 
 /** Thin top bar shared by every role view: who is logged in, switch view, log out. */
 export function RoleShell({
@@ -10,6 +11,8 @@ export function RoleShell({
   barClassName,
   style,
   theme,
+  actions,
+  backdrop = 0.2,
   children,
 }: {
   title: string
@@ -18,16 +21,22 @@ export function RoleShell({
   /** Theme colour and font variables (themes/themes.ts). */
   style?: CSSProperties
   theme?: string
+  /** Extra buttons for the top bar, e.g. the player list. */
+  actions?: ReactNode
+  /** How strongly the admin's background picture shows through (0 to 1). */
+  backdrop?: number
   children: ReactNode
 }) {
   const { user, signOut } = useAuth()
   const multiRole = (user?.roles.length ?? 0) > 1
 
   return (
-    <div className={`min-h-screen ${className}`} style={style} data-theme={theme}>
+    <div className={`relative isolate min-h-screen ${className}`} style={style} data-theme={theme}>
+      <Backdrop strength={backdrop} />
       <header className={`flex items-center justify-between gap-3 px-4 py-3 sm:px-6 ${barClassName}`}>
         <h1 className="font-display text-lg font-extrabold tracking-tight">{title}</h1>
         <div className="flex items-center gap-3 text-sm">
+          {actions}
           <span className="hidden opacity-80 sm:inline">{user?.display_name}</span>
           {multiRole && (
             <Link to="/choose" className="rounded-md px-2 py-1 underline-offset-4 hover:underline">

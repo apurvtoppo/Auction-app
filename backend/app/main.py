@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.db import init_db
 from app.realtime.manager import RoomManager
 from app.routers import (
+    appearance,
     auctions,
     auth,
     bidding_settings,
@@ -84,6 +85,7 @@ def create_app() -> FastAPI:
         chat.router,
         realtime.router,
         results.router,
+        appearance.router,
     )
     for router in routers:
         app.include_router(router, prefix=API_PREFIX)

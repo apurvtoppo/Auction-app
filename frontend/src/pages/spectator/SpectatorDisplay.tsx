@@ -29,7 +29,7 @@ const SHELL = {
 /** /spectator: pick an auction to watch. */
 export function SpectatorLobby() {
   return (
-    <RoleShell title="Live auction" {...SHELL}>
+    <RoleShell title="Live auction" {...SHELL} backdrop={0.3}>
       <AuctionLobby basePath="/spectator" skin="broadcast" intro="Choose an auction to watch. You can chat too." />
     </RoleShell>
   )
@@ -41,7 +41,7 @@ export function SpectatorDisplay() {
   const socket = useLiveAuction(auctionId)
   const theme = socket.live?.theme
   return (
-    <RoleShell title="Live auction" {...SHELL} style={themeStyle(theme, 'broadcast')} theme={themeOf(theme).id}>
+    <RoleShell title="Live auction" {...SHELL} backdrop={0.3} style={themeStyle(theme, 'broadcast')} theme={themeOf(theme).id}>
       <LiveGate socket={socket} skin="broadcast" backTo="/spectator">
         {(live) => <Broadcast live={live} socket={socket} />}
       </LiveGate>
