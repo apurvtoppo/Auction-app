@@ -80,6 +80,7 @@ Keep every screen visible. After each step, every screen should change within ab
 - [ ] Admin → **Players**: edit a player's tier and base points; the auctioneer's and a bidder's **Players** button (top bar) shows the change within a few seconds.
 - [ ] Admin → **Auctions and teams**: **Delete** a test auction (it asks first). Delete is disabled while an auction is live or paused.
 - [ ] Admin → **Background picture**: pick **Goal net**, then upload your own PNG or JPEG. Every screen and the login page show it faintly behind the content; text stays readable.
+- [ ] Auctioneer stage → **Player order**: choose **By tier**, move tier C to the top with ↑, pick **Random**. Start the auction and press **Show next player**: the first name in the Tier C list comes up.
 - [ ] Only if `GOOGLE_CLIENT_ID` is set: **Sign in with Google** creates a spectator profile; a staff user types the PIN first, then presses the Google button.
 
 ## Optional: solo test with bots

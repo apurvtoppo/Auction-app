@@ -9,6 +9,7 @@ import { CONTROL_ACTIONS, type LiveState } from '../../../api/realtime'
 import { AuctionLobby } from '../../../components/live/AuctionLobby'
 import { BidFeed } from '../../../components/live/BidFeed'
 import { BiddingSettingsForm } from '../../../components/live/BiddingSettingsForm'
+import { PlayerOrderCard } from '../../../components/live/PlayerOrderCard'
 import { ChatPanel } from '../../../components/live/ChatPanel'
 import { canEnd, canPickUnsold, canShowNext, stageControls } from '../../../components/live/controls'
 import { ConnectionPill, LiveGate } from '../../../components/live/LiveGate'
@@ -117,6 +118,9 @@ function Monitor({ live, socket }: { live: LiveState; socket: LiveAuction }) {
             live={live}
             skin="panel"
           />
+          {live.round === 'first' && live.status !== 'completed' && (
+            <PlayerOrderCard auctionId={live.auction_id} skin="panel" refreshKey={`${live.players_left}-${live.player?.id ?? 0}`} />
+          )}
         </div>
         <ChatPanel socket={socket} skin="panel" heightClass="h-80 lg:h-[28rem]" />
       </div>

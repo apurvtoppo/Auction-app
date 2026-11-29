@@ -60,6 +60,7 @@ ruff check backend && npm --prefix frontend run lint
 | PUT | `/api/v1/users/{id}/roles` | admin |
 | GET / POST | `/api/v1/auctions` | admin (create a draft auction, optional tier limits) |
 | GET / PATCH / DELETE | `/api/v1/auctions/{id}` | admin (delete only a draft or completed auction) |
+| GET / PATCH | `/api/v1/auctions/{id}/player-order` | admin, auctioneer (group by tier/category, group order, entry or random; preview of upcoming players) |
 | GET | `/api/v1/lobby/auctions/{id}/players` | admin, auctioneer, bidder (read-only player list with status and buying team) |
 | GET | `/api/v1/appearance` | anyone (the active background picture) |
 | GET / POST | `/api/v1/appearance/backgrounds` | admin (list choices; upload PNG/JPEG/WebP, max 3 MB) |

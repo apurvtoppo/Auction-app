@@ -1,6 +1,7 @@
-# Mock Auction App: Product Spec (v1.2)
+# Mock Auction App: Product Spec (v1.3)
 
 > v1.1 (28 Nov 2026): includes Preeti's auction rules and her answers to the open questions.
+> v1.3 (29 Nov 2026): the admin or auctioneer sets the order players come up (grouped by tier or category, entry or random order).
 > v1.2 (29 Nov 2026): self-service profiles (email or Google), no PIN for spectators, admin edits and deletes auctions, player list for admin, auctioneer and bidders, football background pictures.
 
 ## 1. Goal
@@ -79,6 +80,13 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 ### 4.7 End of auction
 - The Auctioneer or the Admin presses **End auction**. The status becomes completed.
 - Teams below the minimum squad size at the end get a warning on the results page.
+
+### 4.8 Player order (first round)
+- The Admin or the Auctioneer decides the order players come up in the first round:
+  - **Groups:** no groups, **by tier**, or **by category**. With groups, they set the order of the groups (for example tier A first, then B, then C). Players with no tier or category come last.
+  - **Inside each group:** **entry order** (the order players were added or imported) or **random**. A random order is drawn once and shown in advance; "Shuffle again" draws a new one.
+- The admin's setup page, the admin live monitor and the auctioneer stage show the upcoming players in that order. A change applies from the next "Show next player"; captains are never in the list.
+- The unsold round is unchanged: the Auctioneer picks each player.
 
 ## 5. Data import and player management
 - The admin uploads `.xlsx` or `.csv`.

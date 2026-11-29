@@ -257,3 +257,46 @@ class ImportResult(BaseModel):
 
 
 AuctionSetup.model_rebuild()
+
+
+# ----- Order players come up in -----
+
+OrderGroupBy = Literal["none", "tier", "category"]
+OrderWithin = Literal["entry", "random"]
+
+
+class PlayerOrderUpdate(BaseModel):
+    """Admin or auctioneer: how players come up. `reshuffle` draws a new random order."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    group_by: OrderGroupBy | None = None
+    groups: list[str] | None = Field(default=None, max_length=100)
+    within: OrderWithin | None = None
+    reshuffle: bool = False
+
+
+class OrderPlayer(BaseModel):
+    id: int
+    name: str
+    tier: str
+    category: str
+    base_points: int
+    status: LotStatus
+
+
+class OrderGroup(BaseModel):
+    """One group in play order. `name` is "" for players with no tier/category."""
+
+    name: str
+    players: list[OrderPlayer]
+
+
+class PlayerOrderOut(BaseModel):
+    """The order settings and the resulting first-round order, upcoming players first."""
+
+    group_by: OrderGroupBy
+    groups: list[str]
+    within: OrderWithin
+    upcoming: list[OrderGroup]
+    done_count: int

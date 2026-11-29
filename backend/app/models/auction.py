@@ -85,6 +85,14 @@ class Auction(Base):
     tier_limits: Mapped[dict[str, int]] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
+    # ----- order players come up in (services/player_order.py) -----
+    # "none", "tier" or "category": group players, then run the groups in `order_groups` order.
+    order_group_by: Mapped[str] = mapped_column(String(20), default="none", server_default="none")
+    order_groups: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
+    # "entry" (list order) or "random" (a stable shuffle from `order_seed`) inside each group.
+    order_within: Mapped[str] = mapped_column(String(20), default="entry", server_default="entry")
+    order_seed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
     # ----- live state, owned by the server (services/live_auction_service.py) -----
     phase: Mapped[AuctionPhase] = mapped_column(
         Enum(AuctionPhase, native_enum=False, length=20), default=AuctionPhase.IDLE
