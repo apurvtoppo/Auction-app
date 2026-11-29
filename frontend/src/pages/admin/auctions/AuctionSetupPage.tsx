@@ -6,6 +6,7 @@ import { getSetup } from '../../../api/setup'
 import { listUsers } from '../../../api/users'
 import { ErrorNote } from '../ErrorNote'
 import { StatusBadge } from '../StatusBadge'
+import { PlayerOrderCard } from '../../../components/live/PlayerOrderCard'
 import { CaptainsCard } from './CaptainsCard'
 import { ReadinessCard } from './ReadinessCard'
 import { RulesCard } from './RulesCard'
@@ -57,6 +58,7 @@ export function AuctionSetupPage() {
         <div className="space-y-5">
           <TeamsCard auction={data.auction} teams={data.teams} users={users.data ?? []} />
           <CaptainsCard auction={data.auction} teams={data.teams} captains={data.unassigned_captains} />
+          {data.auction.status !== 'completed' && <PlayerOrderCard auctionId={auctionId} skin="panel" refreshKey={String(data.player_count)} />}
         </div>
       </div>
     </div>

@@ -33,6 +33,7 @@ from app.services.bidding_service import OPEN_PHASES, BiddingService, next_amoun
 from app.services.bot_service import BotBidder
 from app.services.clock import Clock
 from app.services.errors import ConflictError, NotFoundError, ServiceError
+from app.services.player_order_service import next_player
 
 GOING_STEPS = {
     AuctionPhase.BIDDING: AuctionPhase.GOING_1,
@@ -134,7 +135,8 @@ class LiveAuctionService:
     # ----- one player -----
 
     def show_player(self, auction_id: int, player_id: int | None) -> Lot:
-        """Bring up the next player. First round: list order. Unsold round: the auctioneer picks."""
+        """Bring up the next player. First round: the order the admin or auctioneer set
+        (services/player_order.py). Unsold round: the auctioneer picks."""
         auction = self._live(auction_id)
         if auction.phase != AuctionPhase.IDLE:
             raise ConflictError("Finish the player on stage first.")
@@ -143,7 +145,7 @@ class LiveAuctionService:
         else:
             if player_id is not None:
                 raise ServiceError(
-                    "In the first round players come up in list order. "
+                    "In the first round players come up in the set player order. "
                     "You can pick players in the unsold round."
                 )
             lot = self._next_in_order(auction)
@@ -394,10 +396,7 @@ class LiveAuctionService:
         return lot.status == LotStatus.AVAILABLE and not lot.is_captain
 
     def _next_in_order(self, auction: Auction) -> Lot | None:
-        for lot in self.lots.list_for_auction(auction.id):
-            if self._first_round_pending(lot):
-                return lot
-        return None
+        return next_player(auction, self.lots.list_for_auction(auction.id))
 
     def _pick_for_unsold_round(self, auction: Auction, player_id: int | None) -> Lot:
         if player_id is None:

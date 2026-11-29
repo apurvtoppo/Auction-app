@@ -11,6 +11,7 @@ import { AuctionLobby } from '../../components/live/AuctionLobby'
 import { BidFeed } from '../../components/live/BidFeed'
 import { BiddingSettingsForm } from '../../components/live/BiddingSettingsForm'
 import { ChatPanel } from '../../components/live/ChatPanel'
+import { PlayerOrderCard } from '../../components/live/PlayerOrderCard'
 import { canEnd, canPickUnsold, canShowNext, stageControls } from '../../components/live/controls'
 import { ConnectionPill, LiveGate } from '../../components/live/LiveGate'
 import { PlayerFacts } from '../../components/live/PlayerFacts'
@@ -153,6 +154,9 @@ function Stage({ live, socket }: { live: LiveState; socket: LiveAuction }) {
           live={live}
           skin="stage"
         />
+        {live.round === 'first' && live.status !== 'completed' && (
+          <PlayerOrderCard auctionId={live.auction_id} skin="stage" refreshKey={`${live.players_left}-${live.player?.id ?? 0}`} />
+        )}
       </div>
 
       <aside className="min-w-0 space-y-5">
