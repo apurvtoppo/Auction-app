@@ -57,6 +57,8 @@ export interface Team {
   name: string
   colour: string
   logo: string
+  /** An uploaded logo picture; shown instead of the emoji when set. */
+  logo_url?: string | null
   points_budget: number
   points_left: number
   owner_user_id: number | null

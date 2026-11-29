@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 
 import { errorText } from '../../api/errors'
+import { removeMyTeamLogo, setMyTeamLogo } from '../../api/images'
 import type { LiveState } from '../../api/realtime'
 import { myTeams, renameMyTeam, type Team } from '../../api/setup'
 import { RoleShell } from '../../components/RoleShell'
@@ -13,6 +14,8 @@ import { themeOf, themeStyle } from '../../themes/themes'
 import { ChatPanel } from '../../components/live/ChatPanel'
 import { ConnectionPill, LiveGate } from '../../components/live/LiveGate'
 import { PlayerFacts } from '../../components/live/PlayerFacts'
+import { PictureField } from '../../components/PictureField'
+import { PlayerPhoto } from '../../components/live/PlayerPhoto'
 import { TeamBadge, TeamPanel } from '../../components/live/TeamPanel'
 import {
   parseAuctionId,
@@ -118,7 +121,10 @@ function BidderScreen({ live, socket }: { live: LiveState; socket: LiveAuction }
         </div>
         {live.player ? (
           <div className="p-5 pt-3">
-            <h2 className="break-words font-display text-4xl font-extrabold leading-tight">{live.player.name}</h2>
+            <div className="flex items-center gap-4">
+              <PlayerPhoto player={live.player} className="h-20 w-20 rounded-2xl ring-2 ring-emerald-200" />
+              <h2 className="min-w-0 break-words font-display text-4xl font-extrabold leading-tight">{live.player.name}</h2>
+            </div>
             <div className="mt-3">
               <PlayerFacts
                 player={live.player}
@@ -232,6 +238,12 @@ function BidBar({ live, socket, outbid }: { live: LiveState; socket: LiveAuction
   )
 }
 
+const LOGO_TONE = {
+  button: 'rounded-xl bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-200',
+  muted: 'text-sm text-emerald-800',
+  error: 'text-sm font-medium text-red-800',
+}
+
 function MyTeamCard({ team, live, maxBid }: { team: Team; live: LiveState; maxBid: number | null }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(team.name)
@@ -261,6 +273,19 @@ function MyTeamCard({ team, live, maxBid }: { team: Team; live: LiveState; maxBi
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
+            <div>
+              <span className="block text-sm font-medium text-emerald-900">Team logo</span>
+              <div className="mt-1">
+                <PictureField
+                  label="logo"
+                  url={team.logo_url}
+                  preview="h-14 w-14 rounded-xl bg-white object-contain"
+                  tone={LOGO_TONE}
+                  onUpload={(file) => setMyTeamLogo(team.id, file)}
+                  onRemove={() => removeMyTeamLogo(team.id)}
+                />
+              </div>
+            </div>
             {rename.isError && (
               <p role="alert" className="text-sm font-medium text-red-800">
                 {errorText(rename.error)}
@@ -281,7 +306,7 @@ function MyTeamCard({ team, live, maxBid }: { team: Team; live: LiveState; maxBi
             <div className="min-w-0 flex-1">
               <h2 className="truncate font-display text-xl font-extrabold">{team.name}</h2>
               <button type="button" className="text-sm font-semibold text-emerald-700 underline-offset-4 hover:underline" onClick={() => (setName(team.name), setEditing(true))}>
-                Rename team
+                Rename or change logo
               </button>
             </div>
             <div className="text-right">

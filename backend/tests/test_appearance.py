@@ -4,13 +4,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.models.user import Role
-from app.services.appearance_service import MAX_IMAGE_BYTES, sniff_image_type
 from tests.conftest import auth_header
+from tests.pictures import picture, size_of
 
 API = "/api/v1/appearance"
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
-WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8 " + b"\x00" * 64
+PNG = picture("PNG")
+JPEG = picture("JPEG")
+WEBP = picture("WEBP")
 
 
 @pytest.fixture()
@@ -59,10 +59,10 @@ def test_admin_uploads_picture_and_it_becomes_active(client: TestClient, headers
     body = res.json()
     assert body["label"] == "Our ground" and body["builtin"] is False
     assert client.get(API).json()["background"]["key"] == body["key"]
-    image = client.get(body["url"])  # served without login, with its sniffed type
+    image = client.get(body["url"])  # served without login, converted to WebP
     assert image.status_code == 200
-    assert image.content == PNG
-    assert image.headers["content-type"] == "image/png"
+    assert image.content[8:12] == b"WEBP"
+    assert image.headers["content-type"] == "image/webp"
     assert image.headers["x-content-type-options"] == "nosniff"
 
 
@@ -70,9 +70,9 @@ def test_admin_uploads_picture_and_it_becomes_active(client: TestClient, headers
     ("data", "status"),
     [
         (b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", 415),
-        (b"GIF89a" + b"\x00" * 10, 415),
+        (b"GIF89a" + b"\x00" * 10, 415),  # looks like a GIF but is broken
         (b"", 400),
-        (b"\x89PNG\r\n\x1a\n" + b"\x00" * MAX_IMAGE_BYTES, 413),
+        (b"\x00" * (50 * 1024 * 1024 + 1), 413),
     ],
 )
 def test_bad_uploads_are_refused(client: TestClient, headers, data: bytes, status: int) -> None:
@@ -102,8 +102,12 @@ def test_only_admin_changes_backgrounds(client: TestClient, users) -> None:
     assert upload(client, {}, PNG).status_code == 401
 
 
-def test_sniff_image_type() -> None:
-    assert sniff_image_type(PNG) == "image/png"
-    assert sniff_image_type(JPEG) == "image/jpeg"
-    assert sniff_image_type(WEBP) == "image/webp"
-    assert sniff_image_type(b"<svg") is None
+@pytest.mark.parametrize("fmt", ["GIF", "BMP", "TIFF", "HEIF"])
+def test_any_picture_format_is_accepted(client: TestClient, headers, fmt: str) -> None:
+    res = upload(client, headers, picture(fmt), name=f"pic.{fmt.lower()}")
+    assert res.status_code == 201, res.text
+
+
+def test_big_pictures_are_shrunk(client: TestClient, headers) -> None:
+    body = upload(client, headers, picture("JPEG", size=(6000, 4000))).json()
+    assert size_of(client.get(body["url"]).content) == (2400, 1600)

@@ -1,6 +1,7 @@
 """Admin endpoints for auctions, rules, teams, captains and players. Rules live in services."""
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, File, Response, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -9,6 +10,7 @@ from app.models.user import Role
 from app.realtime.events import EventType
 from app.repositories.auction_repository import AuctionRepository, LotRepository, TeamRepository
 from app.repositories.user_repository import UserRepository
+from app.routers.images import media_service
 from app.schemas.auction import (
     AuctionCreate,
     AuctionOut,
@@ -24,6 +26,9 @@ from app.schemas.auction import (
 )
 from app.services.auction_runtime import AuctionRuntime
 from app.services.auction_service import AuctionService
+from app.services.image_service import MAX_UPLOAD_BYTES
+from app.services.import_parser import read_limited
+from app.services.media_service import MediaService
 from app.services.player_service import PlayerService
 from app.services.setup_service import SetupService
 from app.services.team_service import TeamService
@@ -169,3 +174,64 @@ def delete_player(
 ) -> Response:
     svc.delete_player(auction_id, player_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ----- Pictures: player photos and team logos (any format, converted on the server) -----
+
+
+@router.put("/{auction_id}/players/{player_id}/photo", response_model=PlayerOut)
+async def set_player_photo(
+    auction_id: int,
+    player_id: int,
+    file: UploadFile = File(...),
+    svc: MediaService = Depends(media_service),
+    db: Session = Depends(get_db),
+    runtime: AuctionRuntime = Depends(get_runtime),
+) -> PlayerOut:
+    data = read_limited(file.file, MAX_UPLOAD_BYTES)
+    lot = await run_in_threadpool(svc.set_player_photo, auction_id, player_id, data)
+    await runtime.run(auction_id, db, lambda live: live.announce(EventType.SETTINGS_CHANGED))
+    return PlayerOut.model_validate(lot)
+
+
+@router.delete("/{auction_id}/players/{player_id}/photo", response_model=PlayerOut)
+async def remove_player_photo(
+    auction_id: int,
+    player_id: int,
+    svc: MediaService = Depends(media_service),
+    db: Session = Depends(get_db),
+    runtime: AuctionRuntime = Depends(get_runtime),
+) -> PlayerOut:
+    lot = svc.set_player_photo(auction_id, player_id, None)
+    await runtime.run(auction_id, db, lambda live: live.announce(EventType.SETTINGS_CHANGED))
+    return PlayerOut.model_validate(lot)
+
+
+@router.put("/{auction_id}/teams/{team_id}/logo", response_model=TeamOut)
+async def set_team_logo(
+    auction_id: int,
+    team_id: int,
+    file: UploadFile = File(...),
+    svc: MediaService = Depends(media_service),
+    teams: TeamService = Depends(_teams),
+    db: Session = Depends(get_db),
+    runtime: AuctionRuntime = Depends(get_runtime),
+) -> TeamOut:
+    data = read_limited(file.file, MAX_UPLOAD_BYTES)
+    team = await run_in_threadpool(svc.set_team_logo, auction_id, team_id, data)
+    await runtime.run(auction_id, db, lambda live: live.announce(EventType.TEAM_UPDATED))
+    return teams.views([team])[0]
+
+
+@router.delete("/{auction_id}/teams/{team_id}/logo", response_model=TeamOut)
+async def remove_team_logo(
+    auction_id: int,
+    team_id: int,
+    svc: MediaService = Depends(media_service),
+    teams: TeamService = Depends(_teams),
+    db: Session = Depends(get_db),
+    runtime: AuctionRuntime = Depends(get_runtime),
+) -> TeamOut:
+    team = svc.set_team_logo(auction_id, team_id, None)
+    await runtime.run(auction_id, db, lambda live: live.announce(EventType.TEAM_UPDATED))
+    return teams.views([team])[0]

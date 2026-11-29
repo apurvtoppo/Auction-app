@@ -15,6 +15,7 @@ import { PlayerOrderCard } from '../../components/live/PlayerOrderCard'
 import { canEnd, canPickUnsold, canShowNext, stageControls } from '../../components/live/controls'
 import { ConnectionPill, LiveGate } from '../../components/live/LiveGate'
 import { PlayerFacts } from '../../components/live/PlayerFacts'
+import { PlayerPhoto } from '../../components/live/PlayerPhoto'
 import { TeamBadge, TeamPanel } from '../../components/live/TeamPanel'
 import {
   parseAuctionId,
@@ -100,9 +101,12 @@ function Stage({ live, socket }: { live: LiveState; socket: LiveAuction }) {
                 <p className="text-sm font-semibold uppercase tracking-[0.3em] text-amber-400">
                   #{live.player.position} on the list
                 </p>
-                <h3 className="mt-2 break-words font-display text-5xl font-extrabold leading-none text-white sm:text-7xl 2xl:text-8xl">
-                  {live.player.name}
-                </h3>
+                <div className="mt-2 flex items-center gap-6">
+                  <PlayerPhoto player={live.player} className="h-28 w-28 rounded-2xl ring-4 ring-amber-400/70 sm:h-40 sm:w-40" />
+                  <h3 className="min-w-0 break-words font-display text-5xl font-extrabold leading-none text-white sm:text-7xl 2xl:text-8xl">
+                    {live.player.name}
+                  </h3>
+                </div>
                 <div className="mt-6">
                   <PlayerFacts
                     player={live.player}

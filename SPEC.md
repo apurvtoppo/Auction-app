@@ -1,5 +1,6 @@
-# Mock Auction App: Product Spec (v1.3)
+# Mock Auction App: Product Spec (v1.4)
 
+> v1.4 (29 Nov 2026): the admin edits and deletes user profiles; player photos and team logos (section 4.9); any picture format and size for photos, logos and backgrounds.
 > v1.1 (28 Nov 2026): includes Preeti's auction rules and her answers to the open questions.
 > v1.3 (29 Nov 2026): the admin or auctioneer sets the order players come up (grouped by tier or category, entry or random order).
 > v1.2 (29 Nov 2026): self-service profiles (email or Google), no PIN for spectators, admin edits and deletes auctions, player list for admin, auctioneer and bidders, football background pictures.
@@ -10,9 +11,9 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 ## 2. Users and roles
 | Role | Can do | Interface |
 |---|---|---|
-| **Admin** | Create, edit and delete auctions, import and edit players, create users, assign roles and teams, set rules, points, timer, theme and the background picture, override anything, export results | Control-panel dashboard |
+| **Admin** | Create, edit and delete auctions, import and edit players and their photos, create, edit and delete users, assign roles and teams, set rules, points, timer, theme and the background picture, override anything, export results | Control-panel dashboard |
 | **Auctioneer** | Show the next player, start bidding, run "Going 1 / 2 / 3", confirm the sale with **Sell player**, mark a player unsold, undo the last bid, pick unsold players for re-bidding, set the timer and increment, see the player list | Big-screen "stage" view with large controls |
-| **Bidder** (team owner) | Bid for their team, rename their own team, see their points and squad, see the player list | Mobile-first bidding view, large buttons |
+| **Bidder** (team owner) | Bid for their team, rename their own team and change its logo, see their points and squad, see the player list | Mobile-first bidding view, large buttons |
 | **Spectator** | Watch the auction (view only) and use the chat. | Read-only display plus chat |
 
 - A user can have **several roles** (for example Admin + Auctioneer, or Admin + Bidder). The admin assigns roles and can change them at any time. A user who has more than one role picks which view to open.
@@ -21,6 +22,7 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 - **Profiles.** Anyone can create a profile with their **name** (required) and **email**, or with their **Google account** (Sign in with Google). A new profile is a **Spectator**. Only the admin gives out the Admin, Auctioneer and Bidder roles.
 - **PINs.** Admins, auctioneers and bidders log in with their username or email **plus a 4 to 6 digit PIN** set by the admin (with Google: the Google account plus the PIN). Spectators need **no PIN**. When the admin gives a staff role to a profile without a PIN, the admin sets the PIN at the same time.
 - The admin can still create users directly (username and/or email, name, roles, and a PIN for staff roles), and can switch self-service sign-up off.
+- The admin can **edit** any profile (name, username, email, PIN) and **delete** it after a confirm. The server refuses to delete your own profile, the last admin, or a bidder who still owns a team (give the team another owner first). A deleted user's chat messages go with them; their bids stay, without their name.
 
 ## 3. Core concepts
 - **Auction**: name, status (draft / live / paused / completed), theme, rules, list of players, teams.
@@ -88,6 +90,13 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 - The admin's setup page, the admin live monitor and the auctioneer stage show the upcoming players in that order. A change applies from the next "Show next player"; captains are never in the list.
 - The unsold round is unchanged: the Auctioneer picks each player.
 
+### 4.9 Pictures: player photos and team logos
+- The admin can add, change or remove a **photo for every player** (from the add-player form or a player's Edit form).
+- A team can have a **logo picture**, shown instead of the emoji or initials everywhere the team appears. The admin sets it for any team; the team's bidder (the captain who owns the team) sets it for their own team only.
+- **Any picture works, at any size**: phone photos including iPhone HEIC, JPEG, PNG, WebP, GIF, BMP, TIFF, AVIF, ICO and SVG drawings. The same goes for background pictures. The server turns every upload the right way up, shrinks it (photos to 1000 px, logos to 512 px, backgrounds to 2400 px on the longest side) and stores it as WebP, so a 20 MB camera photo becomes a few hundred KB. SVG is turned into PNG in the browser first. The only limit is 50 MB per file, so uploads stay possible on a phone connection.
+- When a player is **up for auction**, their photo is shown with their details on the auctioneer stage, bidder, spectator and admin live screens. Photos also show in the player list.
+- Deleting a player, team or auction deletes its pictures.
+
 ## 5. Data import and player management
 - The admin uploads `.xlsx` or `.csv`.
 - Flow: upload → preview the first 20 rows → map columns (name, category, **tier**, **base points**, **captain**, others) → validation report (missing names, non-numeric or negative base points, unknown tiers, duplicates) → confirm import.
@@ -117,8 +126,8 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 - Themes: Classic, IPL-style, Quiz-show, Retro-arcade (colours, fonts, sounds on/off). The admin picks the theme; each viewer can mute sound on their own device.
 - Sound and animation on SOLD and during Going 1/2/3, plus countdown tension in the last 5 s when the timer is on.
 - "Simulate bidders" admin button: bots bid randomly for teams that have no connected owner, staying within points and limits, for solo testing.
-- Team colours, with an emoji or initials as the logo in v1.
-- **Background picture**: football-themed pictures (stadium at night, pitch from above, match ball, goal net) shown faintly behind every screen, including the login page, under the theme's colours so text stays readable. The admin picks one, uploads their own (PNG, JPEG or WebP, up to 3 MB), or switches it off.
+- Team colours, with an emoji or initials as the logo, or an uploaded logo picture (section 4.9).
+- **Background picture**: football-themed pictures (stadium at night, pitch from above, match ball, goal net) shown faintly behind every screen, including the login page, under the theme's colours so text stays readable. The admin picks one, uploads their own (any picture format, up to 50 MB; see section 4.9), or switches it off.
 
 ## 9. Non-goals (v1)
 - No real payments or real money.

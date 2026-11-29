@@ -92,6 +92,13 @@ export function PlayerTable({
           <li key={p.id} className={`py-2.5 ${s.row}`}>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className={`w-7 shrink-0 text-right text-xs tabular-nums ${s.muted}`}>{p.position}</span>
+              {p.photo_url ? (
+                <img src={p.photo_url} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full bg-black/10 object-cover object-top" />
+              ) : (
+                <span aria-hidden className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold ${s.chip}`}>
+                  {p.name.trim().charAt(0).toUpperCase()}
+                </span>
+              )}
               <div className="min-w-0 flex-1">
                 <p className={`break-words font-semibold ${s.heading}`}>
                   {p.name}

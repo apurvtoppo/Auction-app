@@ -5,6 +5,7 @@ for teams below the minimum squad. Unsold players and players never put up are l
 Results can be read at any time; they are `final` once the auction has ended.
 """
 
+from app.models.appearance import image_url
 from app.models.auction import Auction, AuctionStatus, Lot, LotStatus, Team
 from app.repositories.auction_repository import AuctionRepository, LotRepository, TeamRepository
 from app.repositories.user_repository import UserRepository
@@ -86,6 +87,7 @@ class ResultsService:
             tier=lot.tier,
             base_points=lot.base_points,
             outcome=outcome,
+            photo_url=lot.photo_url,
             team_id=lot.sold_team_id if drafted else None,
             team_name=team_names.get(lot.sold_team_id) if drafted and lot.sold_team_id else None,
             points=(lot.sold_points or 0) if drafted else None,
@@ -102,6 +104,7 @@ class ResultsService:
             name=team.name,
             colour=team.colour,
             logo=team.logo,
+            logo_url=image_url(team.logo_image_id),
             owner_name=owner.display_name if owner else None,
             points_budget=team.points_budget,
             points_spent=spent,

@@ -30,6 +30,7 @@ class PlayerListEntry(BaseModel):
     sold_team_id: int | None
     sold_team_name: str | None
     sold_points: int | None
+    photo_url: str | None = None
 
 
 class PlayerList(BaseModel):

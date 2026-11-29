@@ -1,6 +1,7 @@
 """A bidder's own team: see it and rename it (SPEC.md section 2)."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -9,8 +10,12 @@ from app.models.user import Role, User
 from app.realtime.events import EventType
 from app.repositories.auction_repository import AuctionRepository, LotRepository, TeamRepository
 from app.repositories.user_repository import UserRepository
+from app.routers.images import media_service
 from app.schemas.auction import TeamOut, TeamRename
 from app.services.auction_runtime import AuctionRuntime
+from app.services.image_service import MAX_UPLOAD_BYTES
+from app.services.import_parser import read_limited
+from app.services.media_service import MediaService
 from app.services.team_service import TeamService
 
 router = APIRouter(prefix="/me/teams", tags=["my teams"])
@@ -41,3 +46,34 @@ async def rename_my_team(
     team = svc.rename_own_team(user, team_id, body.name)
     await runtime.run(team.auction_id, db, lambda live: live.announce(EventType.TEAM_UPDATED))
     return team
+
+
+@router.put("/{team_id}/logo", response_model=TeamOut)
+async def set_my_team_logo(
+    team_id: int,
+    file: UploadFile = File(...),
+    user: User = Depends(_bidder),
+    media: MediaService = Depends(media_service),
+    svc: TeamService = Depends(_teams),
+    db: Session = Depends(get_db),
+    runtime: AuctionRuntime = Depends(get_runtime),
+) -> TeamOut:
+    """The team owner uploads a logo picture (any format or size)."""
+    data = read_limited(file.file, MAX_UPLOAD_BYTES)
+    team = await run_in_threadpool(media.set_own_team_logo, user, team_id, data)
+    await runtime.run(team.auction_id, db, lambda live: live.announce(EventType.TEAM_UPDATED))
+    return svc.views([team])[0]
+
+
+@router.delete("/{team_id}/logo", response_model=TeamOut)
+async def remove_my_team_logo(
+    team_id: int,
+    user: User = Depends(_bidder),
+    media: MediaService = Depends(media_service),
+    svc: TeamService = Depends(_teams),
+    db: Session = Depends(get_db),
+    runtime: AuctionRuntime = Depends(get_runtime),
+) -> TeamOut:
+    team = media.set_own_team_logo(user, team_id, None)
+    await runtime.run(team.auction_id, db, lambda live: live.announce(EventType.TEAM_UPDATED))
+    return svc.views([team])[0]

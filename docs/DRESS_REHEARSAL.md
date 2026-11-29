@@ -79,9 +79,17 @@ Keep every screen visible. After each step, every screen should change within ab
 - [ ] Admin → **Users and roles**: the new profile shows "No PIN". Tick **Bidder**: Save stays disabled until you type a PIN. Save, then log in as that email with the PIN.
 - [ ] Admin → **Players**: edit a player's tier and base points; the auctioneer's and a bidder's **Players** button (top bar) shows the change within a few seconds.
 - [ ] Admin → **Auctions and teams**: **Delete** a test auction (it asks first). Delete is disabled while an auction is live or paused.
-- [ ] Admin → **Background picture**: pick **Goal net**, then upload your own PNG or JPEG. Every screen and the login page show it faintly behind the content; text stays readable.
+- [ ] Admin → **Background picture**: pick **Goal net**, then upload your own picture (any format, even a big phone photo). Every screen and the login page show it faintly behind the content; text stays readable.
 - [ ] Auctioneer stage → **Player order**: choose **By tier**, move tier C to the top with ↑, pick **Random**. Start the auction and press **Show next player**: the first name in the Tier C list comes up.
 - [ ] Only if `GOOGLE_CLIENT_ID` is set: **Sign in with Google** creates a spectator profile; a staff user types the PIN first, then presses the Google button.
+
+## 9. Photos, logos and user profiles
+
+- [ ] Admin → **Players** → **Edit** a player → **Add photo**: pick a photo straight from a phone (HEIC on iPhone is fine). The thumbnail appears in the list.
+- [ ] Admin → **Auctions and teams** → **Edit** a team → **Add logo**. Log in as that team's bidder on a phone → **Rename or change logo** → change it. Every screen's team panel shows the new logo.
+- [ ] Start the auction and **Show next player**: the photo shows next to the name on the auctioneer, bidder, spectator and admin live screens.
+- [ ] Admin → **Users and roles**: **Edit details** of a test user (name, username, email), then **Delete** it (asks first). Deleting a bidder who owns a team is refused with a message naming the team.
+- [ ] On Render's free plan the database starts fresh on every restart, so photos, logos and uploads made during the rehearsal disappear after a restart.
 
 ## Optional: solo test with bots
 

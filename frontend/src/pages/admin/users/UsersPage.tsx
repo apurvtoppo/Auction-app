@@ -3,7 +3,8 @@ import { useState, type FormEvent } from 'react'
 
 import { errorText } from '../../../api/errors'
 import { needsPin, ROLES, type Role, type User } from '../../../api/types'
-import { createUser, listUsers, roleProblem, setRoles, updateUser } from '../../../api/users'
+import { createUser, deleteUser, listUsers, roleProblem, setRoles, updateUser, type UserEdit } from '../../../api/users'
+import { useAuth } from '../../../hooks/useAuth'
 import { ROLE_INFO } from '../../../roles'
 import { ErrorNote } from '../ErrorNote'
 import { card, inputClass, labelClass, primaryButton, secondaryButton } from '../ui'
@@ -13,7 +14,8 @@ const USERNAME_RE = /^[A-Za-z0-9_.-]{3,50}$/
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/
 
 /**
- * Admin: create users, give them roles, and reset PINs. Teams get owners on the auction page.
+ * Admin: add, edit and delete users, give them roles, and reset PINs. Teams get owners on the
+ * auction page.
  * People can also create their own spectator profile from the login page; they show up here.
  */
 export function UsersPage() {
@@ -164,6 +166,8 @@ function NewUserForm() {
 
 function UserRow({ user }: { user: User }) {
   const queryClient = useQueryClient()
+  const me = useAuth().user
+  const [editing, setEditing] = useState(false)
   const [roles, setRolesState] = useState<Role[]>(user.roles)
   const [resetting, setResetting] = useState(false)
   const [pin, setPin] = useState('')
@@ -256,10 +260,124 @@ function UserRow({ user }: { user: User }) {
             {user.has_pin === false ? 'Set PIN' : 'Reset PIN'}
           </button>
         )}
+        {!editing && (
+          <button
+            type="button"
+            className="text-sm font-medium text-indigo-700 hover:underline"
+            aria-label={`Edit details of ${user.display_name}`}
+            onClick={() => (setNote(null), setEditing(true))}
+          >
+            Edit details
+          </button>
+        )}
+        {me?.id !== user.id && <DeleteUserButton user={user} />}
       </div>
+      {editing && (
+        <EditDetailsForm
+          user={user}
+          onDone={(saved) => {
+            setEditing(false)
+            if (saved) setNote('Details saved.')
+            void refresh()
+          }}
+        />
+      )}
       {changed && problem && <ErrorNote>{problem}</ErrorNote>}
       {saveRoles.isError && <ErrorNote>{errorText(saveRoles.error)}</ErrorNote>}
       {savePin.isError && <ErrorNote>{errorText(savePin.error)}</ErrorNote>}
     </li>
+  )
+}
+
+function EditDetailsForm({ user, onDone }: { user: User; onDone: (saved: boolean) => void }) {
+  const [displayName, setDisplayName] = useState(user.display_name)
+  const [username, setUsername] = useState(user.username)
+  const [email, setEmail] = useState(user.email ?? '')
+  const [problem, setProblem] = useState<string | null>(null)
+
+  const changes: UserEdit = {}
+  if (displayName.trim() !== user.display_name) changes.display_name = displayName.trim()
+  if (username.trim() !== user.username) changes.username = username.trim()
+  if (email.trim() !== (user.email ?? '')) changes.email = email.trim()
+  const save = useMutation({ mutationFn: () => updateUser(user.id, changes), onSuccess: () => onDone(true) })
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    const p = !displayName.trim()
+      ? 'Add a display name.'
+      : !USERNAME_RE.test(username.trim())
+        ? 'Username must be 3 to 50 letters, numbers, dots, dashes or underscores.'
+        : email.trim() && !EMAIL_RE.test(email.trim())
+          ? 'Enter a valid email address.'
+          : null
+    setProblem(p)
+    if (!p && Object.keys(changes).length > 0) save.mutate()
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-3 rounded-lg border border-indigo-100 bg-indigo-50/50 p-3" aria-label={`Edit ${user.display_name}`}>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <label className="block">
+          <span className={labelClass}>Display name</span>
+          <input className={`${inputClass} mt-1`} value={displayName} maxLength={100} onChange={(e) => setDisplayName(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className={labelClass}>Username</span>
+          <input className={`${inputClass} mt-1`} value={username} maxLength={50} autoComplete="off" onChange={(e) => setUsername(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className={labelClass}>Email (leave empty to remove)</span>
+          <input className={`${inputClass} mt-1`} type="email" value={email} maxLength={254} autoComplete="off" onChange={(e) => setEmail(e.target.value)} />
+        </label>
+      </div>
+      {problem && <ErrorNote>{problem}</ErrorNote>}
+      {save.isError && <ErrorNote>{errorText(save.error)}</ErrorNote>}
+      <div className="flex gap-2">
+        <button type="submit" className={`${primaryButton} px-3 py-1.5 text-sm`} disabled={save.isPending || Object.keys(changes).length === 0}>
+          {save.isPending ? 'Saving…' : 'Save details'}
+        </button>
+        <button type="button" className={`${secondaryButton} px-3 py-1.5 text-sm`} onClick={() => onDone(false)}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function DeleteUserButton({ user }: { user: User }) {
+  const queryClient = useQueryClient()
+  const [confirming, setConfirming] = useState(false)
+  const remove = useMutation({
+    mutationFn: () => deleteUser(user.id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['users'] }),
+  })
+
+  if (remove.isError) {
+    return (
+      <span role="alert" className="text-sm font-medium text-red-700">
+        {errorText(remove.error)}{' '}
+        <button type="button" className="text-slate-600 underline" onClick={() => (remove.reset(), setConfirming(false))}>
+          OK
+        </button>
+      </span>
+    )
+  }
+  if (!confirming) {
+    return (
+      <button type="button" className="text-sm font-medium text-red-700 hover:underline" aria-label={`Delete ${user.display_name}`} onClick={() => setConfirming(true)}>
+        Delete
+      </button>
+    )
+  }
+  return (
+    <span className="flex items-center gap-2 text-sm">
+      <span className="text-slate-700">Delete {user.display_name} for good?</span>
+      <button type="button" className="rounded-md bg-red-700 px-2 py-1 font-semibold text-white hover:bg-red-600" disabled={remove.isPending} onClick={() => remove.mutate()}>
+        Yes, delete
+      </button>
+      <button type="button" className="text-slate-600 hover:underline" onClick={() => setConfirming(false)}>
+        Cancel
+      </button>
+    </span>
   )
 }

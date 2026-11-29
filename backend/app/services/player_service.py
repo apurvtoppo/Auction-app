@@ -53,6 +53,7 @@ class PlayerService:
                 sold_team_id=lot.sold_team_id,
                 sold_team_name=team_names.get(lot.sold_team_id) if lot.sold_team_id else None,
                 sold_points=lot.sold_points,
+                photo_url=lot.photo_url,
             )
             for lot in self.lots.list_for_auction(auction_id)
         ]

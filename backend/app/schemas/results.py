@@ -17,6 +17,7 @@ class ResultPlayer(BaseModel):
     tier: str
     base_points: int
     outcome: PlayerOutcome
+    photo_url: str | None = None
     team_id: int | None
     team_name: str | None
     points: int | None = Field(description="Price paid; 0 for captains, None if not drafted")
@@ -27,6 +28,7 @@ class ResultTeam(BaseModel):
     name: str
     colour: str
     logo: str
+    logo_url: str | None = None
     owner_name: str | None
     points_budget: int
     points_spent: int

@@ -74,7 +74,13 @@ export function TeamPanel({
 }
 
 /** The team's emoji or initials on its colour. */
-export function TeamBadge({ team, size = 'md' }: { team: Pick<Team, 'name' | 'logo' | 'colour'>; size?: 'md' | 'lg' }) {
+export function TeamBadge({
+  team,
+  size = 'md',
+}: {
+  team: Pick<Team, 'name' | 'logo' | 'colour'> & { logo_url?: string | null }
+  size?: 'md' | 'lg'
+}) {
   const initials = team.name
     .split(/\s+/)
     .map((w) => w[0] ?? '')
@@ -82,6 +88,17 @@ export function TeamBadge({ team, size = 'md' }: { team: Pick<Team, 'name' | 'lo
     .slice(0, 2)
     .toUpperCase()
   const box = size === 'lg' ? 'h-14 w-14 text-2xl' : 'h-9 w-9 text-sm'
+  if (team.logo_url) {
+    return (
+      <img
+        src={team.logo_url}
+        alt=""
+        aria-hidden
+        className={`inline-block shrink-0 rounded-lg bg-white object-contain p-0.5 ring-2 ${box}`}
+        style={{ ['--tw-ring-color' as string]: team.colour }}
+      />
+    )
+  }
   return (
     <span
       aria-hidden

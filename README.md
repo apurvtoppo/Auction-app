@@ -57,18 +57,23 @@ ruff check backend && npm --prefix frontend run lint
 | GET | `/api/v1/auth/config` | anyone (is sign-up on, Google client id) |
 | GET | `/api/v1/auth/me` | logged in |
 | GET / POST | `/api/v1/users` | admin |
+| PATCH / DELETE | `/api/v1/users/{id}` | admin (edit name, username, email, PIN; delete: not yourself, the last admin or a team owner) |
 | PUT | `/api/v1/users/{id}/roles` | admin |
 | GET / POST | `/api/v1/auctions` | admin (create a draft auction, optional tier limits) |
 | GET / PATCH / DELETE | `/api/v1/auctions/{id}` | admin (delete only a draft or completed auction) |
 | GET / PATCH | `/api/v1/auctions/{id}/player-order` | admin, auctioneer (group by tier/category, group order, entry or random; preview of upcoming players) |
 | GET | `/api/v1/lobby/auctions/{id}/players` | admin, auctioneer, bidder (read-only player list with status and buying team) |
 | GET | `/api/v1/appearance` | anyone (the active background picture) |
-| GET / POST | `/api/v1/appearance/backgrounds` | admin (list choices; upload PNG/JPEG/WebP, max 3 MB) |
+| GET / POST | `/api/v1/appearance/backgrounds` | admin (list choices; upload any picture, max 50 MB, converted to WebP) |
 | PUT | `/api/v1/appearance/background` | admin (`{"key": "builtin:goal-net"}`, `upload:<id>` or `none`) |
 | DELETE | `/api/v1/appearance/backgrounds/{id}` | admin |
 | GET | `/api/v1/appearance/backgrounds/{id}/image` | anyone (the uploaded picture) |
 | GET / POST | `/api/v1/auctions/{id}/players` | admin |
 | PATCH / DELETE | `/api/v1/auctions/{id}/players/{player_id}` | admin (edit tier, base points, captain flag...) |
+| PUT / DELETE | `/api/v1/auctions/{id}/players/{player_id}/photo` | admin (multipart `file`: any picture, max 50 MB) |
+| PUT / DELETE | `/api/v1/auctions/{id}/teams/{team_id}/logo` | admin (multipart `file`) |
+| PUT / DELETE | `/api/v1/me/teams/{team_id}/logo` | bidder who owns the team (multipart `file`) |
+| GET | `/api/v1/images/{id}` | anyone (a stored photo or logo, WebP, cached for a year) |
 | GET | `/api/v1/imports/template` | admin (template .xlsx with sample players) |
 | POST | `/api/v1/auctions/{id}/imports` | admin (upload .xlsx/.csv, max 5 MB: preview of first 20 rows + mapping guess) |
 | POST | `/api/v1/auctions/{id}/imports/{import_id}/validate` | admin (column mapping in, validation report out; saves nothing) |
