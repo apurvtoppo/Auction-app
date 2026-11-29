@@ -6,6 +6,7 @@ import { errorText } from '../../api/errors'
 import type { LiveState } from '../../api/realtime'
 import { myTeams, renameMyTeam, type Team } from '../../api/setup'
 import { RoleShell } from '../../components/RoleShell'
+import { PlayersButton } from '../../components/players/PlayersDrawer'
 import { SoundToggle } from '../../components/live/SoundToggle'
 import { useAuctionSounds } from '../../hooks/useAuctionSounds'
 import { themeOf, themeStyle } from '../../themes/themes'
@@ -66,7 +67,13 @@ export function BidderLive() {
   const socket = useLiveAuction(auctionId)
   const theme = socket.live?.theme
   return (
-    <RoleShell title="Bid" {...SHELL} style={themeStyle(theme, 'bidder')} theme={themeOf(theme).id}>
+    <RoleShell
+      title="Bid"
+      {...SHELL}
+      style={themeStyle(theme, 'bidder')}
+      theme={themeOf(theme).id}
+      actions={<PlayersButton auctionId={auctionId} skin="bidder" />}
+    >
       <LiveGate socket={socket} skin="bidder" backTo="/bidder">
         {(live) => <BidderScreen live={live} socket={socket} />}
       </LiveGate>

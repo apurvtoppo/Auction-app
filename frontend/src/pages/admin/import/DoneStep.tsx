@@ -1,8 +1,20 @@
+import { Link } from 'react-router-dom'
+
 import type { ImportResult } from '../../../api/imports'
-import { card, primaryButton } from '../ui'
+import { card, primaryButton, secondaryButton } from '../ui'
 
 /** Step 5: what happened. */
-export function DoneStep({ result, auctionName, onAgain }: { result: ImportResult; auctionName: string; onAgain: () => void }) {
+export function DoneStep({
+  result,
+  auctionId,
+  auctionName,
+  onAgain,
+}: {
+  result: ImportResult
+  auctionId: number | null
+  auctionName: string
+  onAgain: () => void
+}) {
   return (
     <section className={`${card} text-center`} aria-labelledby="done-h">
       <div className="text-5xl" aria-hidden>
@@ -21,7 +33,12 @@ export function DoneStep({ result, auctionName, onAgain }: { result: ImportResul
           again with “Add to them”.
         </p>
       )}
-      <div className="mt-6 flex justify-center">
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        {auctionId !== null && (
+          <Link to={`/admin/players/${auctionId}`} className={secondaryButton}>
+            See the player list
+          </Link>
+        )}
         <button type="button" className={primaryButton} onClick={onAgain}>
           Import another file
         </button>
