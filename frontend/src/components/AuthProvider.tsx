@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 
-import { fetchMe, login } from '../api/auth'
+import { fetchMe, googleLogin, login, signup } from '../api/auth'
 import { tokenStore } from '../api/client'
-import type { User } from '../api/types'
+import type { TokenResponse, User } from '../api/types'
 import { AuthContext, type AuthState } from '../hooks/authContext'
 
 const ME_KEY = ['auth', 'me'] as const
@@ -29,15 +29,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     staleTime: Infinity,
   })
 
-  const signIn = useCallback(
-    async (username: string, pin: string): Promise<User> => {
-      const res = await login(username, pin)
+  const accept = useCallback(
+    (res: TokenResponse): User => {
       tokenStore.set(res.access_token)
       queryClient.setQueryData(ME_KEY, res.user)
       setHasToken(true)
       return res.user
     },
     [queryClient],
+  )
+
+  const signIn = useCallback(
+    async (identifier: string, pin?: string) => accept(await login(identifier, pin)),
+    [accept],
+  )
+  const signUp = useCallback(
+    async (displayName: string, email: string) => accept(await signup(displayName, email)),
+    [accept],
+  )
+  const signInWithGoogle = useCallback(
+    async (credential: string, pin?: string, displayName?: string) =>
+      accept(await googleLogin(credential, pin, displayName)),
+    [accept],
   )
 
   const signOut = useCallback(() => {
@@ -51,9 +64,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: hasToken ? (me.data ?? null) : null,
       loading: hasToken && me.isPending,
       signIn,
+      signUp,
+      signInWithGoogle,
       signOut,
     }),
-    [hasToken, me.data, me.isPending, signIn, signOut],
+    [hasToken, me.data, me.isPending, signIn, signUp, signInWithGoogle, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -3,9 +3,10 @@ import { apiFetch } from './client'
 import type { Role, User } from './types'
 
 export interface NewUser {
-  username: string
+  username?: string
+  email?: string
   display_name: string
-  pin: string
+  pin?: string
   roles: Role[]
 }
 
@@ -17,11 +18,12 @@ export function createUser(body: NewUser): Promise<User> {
   return apiFetch<User>('/users', { method: 'POST', body: JSON.stringify(body) })
 }
 
-export function setRoles(userId: number, roles: Role[]): Promise<User> {
-  return apiFetch<User>(`/users/${userId}/roles`, { method: 'PUT', body: JSON.stringify({ roles }) })
+/** `pin` is needed when a user without a PIN gets the Admin, Auctioneer or Bidder role. */
+export function setRoles(userId: number, roles: Role[], pin?: string): Promise<User> {
+  return apiFetch<User>(`/users/${userId}/roles`, { method: 'PUT', body: JSON.stringify({ roles, pin: pin || null }) })
 }
 
-export function updateUser(userId: number, body: { display_name?: string; pin?: string }): Promise<User> {
+export function updateUser(userId: number, body: { display_name?: string; email?: string; pin?: string }): Promise<User> {
   return apiFetch<User>(`/users/${userId}`, { method: 'PATCH', body: JSON.stringify(body) })
 }
 

@@ -33,7 +33,7 @@ def test_wrong_pin_and_unknown_user_give_same_error(client: TestClient, admin) -
     wrong_pin = login(client, "admin", "9999")
     unknown = login(client, "nobody", "1234")
     assert wrong_pin.status_code == unknown.status_code == 401
-    assert wrong_pin.json() == unknown.json() == {"detail": "Incorrect username or PIN."}
+    assert wrong_pin.json() == unknown.json() == {"detail": "Incorrect username, email or PIN."}
 
 
 def test_me_requires_token(client: TestClient, admin) -> None:
@@ -54,7 +54,7 @@ def test_lockout_after_repeated_wrong_pins(client: TestClient, admin) -> None:
 
 
 def test_lockout_expires(users: UserService) -> None:
-    users.create_user("bob", "Bob", "4321", [Role.SPECTATOR])
+    users.create_user("bob", "Bob", "4321", [Role.BIDDER])
     now = [0.0]
     throttle = LoginThrottle(max_failures=2, lockout_seconds=60, clock=lambda: now[0])
     svc = AuthService(users.users, throttle)

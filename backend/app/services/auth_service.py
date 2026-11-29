@@ -1,4 +1,9 @@
-"""Login with username + PIN, with a simple lockout against PIN guessing."""
+"""Logging in and creating profiles (SPEC.md section 2).
+
+Admins, auctioneers and bidders log in with their username or email plus a PIN. Spectators
+log in with their username or email only. Anyone can create a spectator profile with a name
+and an email, or with a Google account; only the admin hands out other roles.
+"""
 
 import re
 import time
@@ -8,12 +13,21 @@ from threading import Lock
 
 from app.core.config import get_settings
 from app.core.security import create_access_token, verify_pin
-from app.models.user import User
+from app.models.user import Role, User
 from app.repositories.user_repository import UserRepository
-from app.services.errors import InvalidCredentialsError, LockedOutError
+from app.services.errors import (
+    ConflictError,
+    ForbiddenError,
+    InvalidCredentialsError,
+    LockedOutError,
+    ServiceError,
+)
+from app.services.google_identity import GoogleIdentity
+from app.services.profile_rules import clean_display_name, free_username, normalise_email
 
 _PIN_RE = re.compile(r"^\d{4,6}$")
-_GENERIC_ERROR = "Incorrect username or PIN."
+_GENERIC_ERROR = "Incorrect username, email or PIN."
+PIN_NEEDED = "This profile needs its PIN. Enter it and try again."
 
 
 @dataclass
@@ -71,28 +85,97 @@ def normalise_username(username: str) -> str:
 
 
 class AuthService:
-    """Authenticates users and issues JWTs."""
+    """Authenticates users, creates self-service profiles, and issues JWTs."""
 
     def __init__(self, users: UserRepository, throttle: LoginThrottle = login_throttle) -> None:
         self.users = users
         self.throttle = throttle
 
-    def login(self, username: str, pin: str) -> tuple[str, User]:
-        """Return (token, user) for a correct username + PIN.
+    def login(self, identifier: str, pin: str | None = None) -> tuple[str, User]:
+        """Return (token, user) for a username or email, plus the PIN when the roles need one.
 
-        Every failure gives the same message so usernames can't be probed.
+        Unknown accounts and wrong PINs give the same message so PINs can't be probed.
         """
-        key = normalise_username(username)
+        key = normalise_username(identifier)
         self.throttle.check(key)
         user = self.users.get_by_username(key)
-        ok = (
-            user is not None
-            and user.is_active
-            and _PIN_RE.match(pin) is not None
-            and verify_pin(pin, user.pin_hash)
-        )
-        if not ok or user is None:
+        if user is None and "@" in key:
+            user = self.users.get_by_email(key)
+        if user is None or not user.is_active:
             self.throttle.fail(key)
             raise InvalidCredentialsError(_GENERIC_ERROR)
+        return self._finish(user, pin, key)
+
+    def signup(self, display_name: str, email: str) -> tuple[str, User]:
+        """Create a spectator profile from a name and an email, and log it in."""
+        self._check_signup_open()
+        clean_email = normalise_email(email)
+        if self.users.get_by_email(clean_email):
+            raise ConflictError("A profile with this email already exists. Log in instead.")
+        user = self.users.create(
+            free_username(clean_email, self.users.get_by_username),
+            clean_display_name(display_name),
+            "",
+            [Role.SPECTATOR],
+            email=clean_email,
+        )
+        return create_access_token(user.id), user
+
+    def google_login(
+        self, identity: GoogleIdentity, pin: str | None = None, display_name: str | None = None
+    ) -> tuple[str, User]:
+        """Log in with a verified Google account, linking or creating the profile as needed.
+
+        A Google account matches a profile by its Google id, or else by its verified email.
+        A new profile is a spectator named `display_name` (or the name on the Google account).
+        Roles that need a PIN still need it.
+        """
+        key = f"google:{identity.sub}"
+        self.throttle.check(key)
+        user = self.users.get_by_google_sub(identity.sub)
+        if user is None and identity.email and identity.email_verified:
+            user = self.users.get_by_email(identity.email)
+            if user is not None:
+                if user.google_sub is not None:
+                    raise ConflictError("This email is linked to a different Google account.")
+                user = self.users.update(user, {"google_sub": identity.sub})
+        if user is None:
+            user = self._create_google_profile(identity, display_name)
+        if not user.is_active:
+            raise InvalidCredentialsError(_GENERIC_ERROR)
+        return self._finish(user, pin, key)
+
+    # ----- helpers -----
+
+    def _finish(self, user: User, pin: str | None, key: str) -> tuple[str, User]:
+        """Check the PIN if the user's roles need one, then issue the token."""
+        if user.needs_pin:
+            if not pin:
+                raise InvalidCredentialsError(PIN_NEEDED)
+            ok = _PIN_RE.match(pin) is not None and user.has_pin and verify_pin(pin, user.pin_hash)
+            if not ok:
+                self.throttle.fail(key)
+                raise InvalidCredentialsError(_GENERIC_ERROR)
         self.throttle.succeed(key)
         return create_access_token(user.id), user
+
+    def _create_google_profile(self, identity: GoogleIdentity, display_name: str | None) -> User:
+        self._check_signup_open()
+        name = (display_name or "").strip() or identity.name
+        if not name:
+            raise ServiceError("Enter your name to create a profile.")
+        email = identity.email if identity.email and identity.email_verified else None
+        base = email or f"google-{identity.sub[-8:]}@profile"
+        return self.users.create(
+            free_username(base, self.users.get_by_username),
+            clean_display_name(name),
+            "",
+            [Role.SPECTATOR],
+            email=email,
+            google_sub=identity.sub,
+        )
+
+    @staticmethod
+    def _check_signup_open() -> None:
+        if not get_settings().allow_signup:
+            raise ForbiddenError("New profiles are switched off. Ask the admin for an account.")

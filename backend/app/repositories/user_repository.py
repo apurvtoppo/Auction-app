@@ -18,6 +18,12 @@ class UserRepository:
     def get_by_username(self, username: str) -> User | None:
         return self.db.scalar(select(User).where(User.username == username))
 
+    def get_by_email(self, email: str) -> User | None:
+        return self.db.scalar(select(User).where(User.email == email))
+
+    def get_by_google_sub(self, google_sub: str) -> User | None:
+        return self.db.scalar(select(User).where(User.google_sub == google_sub))
+
     def list_all(self) -> list[User]:
         return list(self.db.scalars(select(User).order_by(User.id)))
 
@@ -25,8 +31,22 @@ class UserRepository:
         stmt = select(func.count()).select_from(UserRole).where(UserRole.role == role)
         return int(self.db.scalar(stmt) or 0)
 
-    def create(self, username: str, display_name: str, pin_hash: str, roles: list[Role]) -> User:
-        user = User(username=username, display_name=display_name, pin_hash=pin_hash)
+    def create(
+        self,
+        username: str,
+        display_name: str,
+        pin_hash: str,
+        roles: list[Role],
+        email: str | None = None,
+        google_sub: str | None = None,
+    ) -> User:
+        user = User(
+            username=username,
+            display_name=display_name,
+            pin_hash=pin_hash,
+            email=email,
+            google_sub=google_sub,
+        )
         user.role_rows = [UserRole(role=r) for r in roles]
         self.db.add(user)
         self.db.commit()

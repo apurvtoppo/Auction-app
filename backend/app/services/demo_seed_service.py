@@ -41,6 +41,7 @@ BIDDERS = (
     DemoUser("bidder2", "Chetan (Bidder)", "3332", (Role.BIDDER,)),
     DemoUser("bidder3", "Divya (Bidder)", "3333", (Role.BIDDER,)),
 )
+# Spectators need no PIN; "4444" is kept so old notes still work (a spectator's PIN is ignored).
 SPECTATOR = DemoUser("spectator", "Esha (Spectator)", "4444", (Role.SPECTATOR,))
 DEMO_USERS = (AUCTIONEER, *BIDDERS, SPECTATOR)
 

@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     admin_pin: str = "1234"
     admin_display_name: str = "Admin"
 
+    # Anyone can create a spectator profile (email or Google) unless this is false.
+    allow_signup: bool = True
+    # The OAuth client id from Google Cloud Console. Empty hides "Sign in with Google".
+    google_client_id: str = ""
+
     login_max_failures: int = 5
     login_lockout_seconds: int = 300
 
