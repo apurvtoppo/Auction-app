@@ -8,8 +8,9 @@ auction only for players who have not been up yet.
 from typing import Any
 
 from app.models.auction import Auction, AuctionStatus, Lot, LotStatus
-from app.repositories.auction_repository import AuctionRepository, LotRepository
+from app.repositories.auction_repository import AuctionRepository, LotRepository, TeamRepository
 from app.schemas.auction import PlayerCreate, PlayerUpdate
+from app.schemas.lobby import AuctionSummary, PlayerList, PlayerListEntry
 from app.services.errors import ConflictError, NotFoundError, ServiceError
 from app.services.player_rules import ATTRIBUTE_MAX, resolve_tier
 
@@ -17,13 +18,45 @@ from app.services.player_rules import ATTRIBUTE_MAX, resolve_tier
 class PlayerService:
     """Add, edit and delete players in one auction."""
 
-    def __init__(self, auctions: AuctionRepository, lots: LotRepository) -> None:
+    def __init__(
+        self,
+        auctions: AuctionRepository,
+        lots: LotRepository,
+        teams: TeamRepository | None = None,
+    ) -> None:
         self.auctions = auctions
         self.lots = lots
+        self.teams = teams
 
     def list_players(self, auction_id: int) -> list[Lot]:
         self._auction(auction_id)
         return self.lots.list_for_auction(auction_id)
+
+    def player_list(self, auction_id: int) -> PlayerList:
+        """The read-only player list for the admin, auctioneer and bidders, with the team
+        each sold player went to."""
+        auction = self._auction(auction_id)
+        team_names = (
+            {t.id: t.name for t in self.teams.list_for_auction(auction_id)} if self.teams else {}
+        )
+        entries = [
+            PlayerListEntry(
+                id=lot.id,
+                position=lot.position,
+                name=lot.name,
+                category=lot.category,
+                tier=lot.tier,
+                base_points=lot.base_points,
+                is_captain=lot.is_captain,
+                attributes=lot.attributes or {},
+                status=lot.status,
+                sold_team_id=lot.sold_team_id,
+                sold_team_name=team_names.get(lot.sold_team_id) if lot.sold_team_id else None,
+                sold_points=lot.sold_points,
+            )
+            for lot in self.lots.list_for_auction(auction_id)
+        ]
+        return PlayerList(auction=AuctionSummary.model_validate(auction), players=entries)
 
     def add_player(self, auction_id: int, data: PlayerCreate) -> Lot:
         """Add one player at the end of the list."""

@@ -6,7 +6,12 @@ export interface AuthState {
   user: User | null
   /** True while a saved token is being checked on page load. */
   loading: boolean
-  signIn: (username: string, pin: string) => Promise<User>
+  /** Username or email; the PIN only for admins, auctioneers and bidders. */
+  signIn: (identifier: string, pin?: string) => Promise<User>
+  /** Create a spectator profile and log in. */
+  signUp: (displayName: string, email: string) => Promise<User>
+  /** Log in (or create a profile) with a Google ID token. */
+  signInWithGoogle: (credential: string, pin?: string, displayName?: string) => Promise<User>
   signOut: () => void
 }
 

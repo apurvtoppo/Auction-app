@@ -4,11 +4,14 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.security import decode_access_token
 from app.models.user import Role, User
 from app.repositories.user_repository import UserRepository
 from app.services.auction_runtime import AuctionRuntime
+from app.services.errors import NotFoundError
+from app.services.google_identity import GoogleTokenVerifier, GoogleVerifier
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -73,3 +76,16 @@ def get_runtime(request: Request) -> AuctionRuntime:
     """The app's single live auction runtime (locks, timers, events)."""
     runtime: AuctionRuntime = request.app.state.runtime
     return runtime
+
+
+_google_verifiers: dict[str, GoogleTokenVerifier] = {}
+
+
+def get_google_verifier() -> GoogleVerifier:
+    """The Google ID token checker, or a 404 when Google sign-in is not configured."""
+    client_id = get_settings().google_client_id
+    if not client_id:
+        raise NotFoundError("Google sign-in is not set up on this server.")
+    if client_id not in _google_verifiers:
+        _google_verifiers[client_id] = GoogleTokenVerifier(client_id)
+    return _google_verifiers[client_id]

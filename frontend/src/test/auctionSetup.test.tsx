@@ -169,7 +169,7 @@ describe('users and roles', () => {
     const form = await screen.findByRole('form', { name: 'New user' })
     // Bidder is preselected, so Auctioneer is disabled.
     expect(within(form).getByLabelText(/Auctioneer/)).toBeDisabled()
-    await ue.type(within(form).getByLabelText('Username'), 'ravi')
+    await ue.type(within(form).getByLabelText(/^Username/), 'ravi')
     await ue.type(within(form).getByLabelText('Display name'), 'Ravi')
     await ue.type(within(form).getByLabelText(/PIN/), '12ab34')
     await ue.click(within(form).getByLabelText(/Spectator/))

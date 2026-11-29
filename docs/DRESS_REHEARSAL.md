@@ -8,14 +8,14 @@ A short walk through the acceptance criteria in `SPEC.md` section 10. Allow abou
 2. In `backend/`, run `python -m app.seed_demo`. It prints the logins below and creates a draft **Demo auction** with 10 players and 3 teams. Run it again with `--reset` to start the auction over.
 3. Open five browser windows. Use a private window or a different browser for each, because a window keeps one login. Phones on the same Wi-Fi work too: open `http://<your-computer-ip>:5173`.
 
-| Window / device | Username | PIN | Opens |
+| Window / device | Username or email | PIN | Opens |
 |---|---|---|---|
 | Laptop (admin) | `admin` | `ADMIN_PIN` in `.env` (default `1234`) | Admin control panel |
 | Laptop or projector | `auctioneer` | `2222` | Auctioneer stage |
 | Phone 1 | `bidder1` | `3331` | Mumbai Mavericks 🦈 |
 | Phone 2 | `bidder2` | `3332` | Delhi Dynamos 🔥 |
 | Phone 3 | `bidder3` | `3333` | Chennai Chargers ⚡ |
-| Projector | `spectator` | `4444` | Spectator display |
+| Projector | `spectator` | none (leave empty) | Spectator display |
 
 Demo rules: 1,000 points per team, increment 20, 3 to 4 players per team, at most 1 tier-A, 2 tier-B and 2 tier-C player per team, timer off. Tier A players have base 200, tier B 100, tier C 50.
 
@@ -71,6 +71,16 @@ Keep every screen visible. After each step, every screen should change within ab
 - [ ] Laptop: the admin live monitor and the results page.
 - [ ] Projector or full-screen TV: the spectator display (press F11), readable from the back of the room.
 - [ ] Optional: Admin → Rules → switch the theme to Retro-arcade and check that text stays readable on every screen.
+
+## 8. Profiles, player list and background (Dec 2026 additions)
+
+- [ ] Log out. On the login page press **Create profile**, enter a name and an email → you land on the spectator screen with no PIN asked.
+- [ ] Log out and log back in with just that email and an empty PIN.
+- [ ] Admin → **Users and roles**: the new profile shows "No PIN". Tick **Bidder**: Save stays disabled until you type a PIN. Save, then log in as that email with the PIN.
+- [ ] Admin → **Players**: edit a player's tier and base points; the auctioneer's and a bidder's **Players** button (top bar) shows the change within a few seconds.
+- [ ] Admin → **Auctions and teams**: **Delete** a test auction (it asks first). Delete is disabled while an auction is live or paused.
+- [ ] Admin → **Background picture**: pick **Goal net**, then upload your own PNG or JPEG. Every screen and the login page show it faintly behind the content; text stays readable.
+- [ ] Only if `GOOGLE_CLIENT_ID` is set: **Sign in with Google** creates a spectator profile; a staff user types the PIN first, then presses the Google button.
 
 ## Optional: solo test with bots
 

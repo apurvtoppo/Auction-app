@@ -1,6 +1,7 @@
-# Mock Auction App: Product Spec (v1.1)
+# Mock Auction App: Product Spec (v1.2)
 
 > v1.1 (28 Nov 2026): includes Preeti's auction rules and her answers to the open questions.
+> v1.2 (29 Nov 2026): self-service profiles (email or Google), no PIN for spectators, admin edits and deletes auctions, player list for admin, auctioneer and bidders, football background pictures.
 
 ## 1. Goal
 A web app to run fun, live **mock auctions** (sports-style player auctions, quiz-show auctions, office games). An admin imports players from an Excel/CSV file, sets up teams, points and rules, assigns roles to users, and runs a live auction in which teams bid points in real time. Each role gets its own interface.
@@ -8,15 +9,17 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 ## 2. Users and roles
 | Role | Can do | Interface |
 |---|---|---|
-| **Admin** | Create auctions, import and edit players, create users, assign roles and teams, set rules, points, timer and theme, override anything, export results | Control-panel dashboard |
-| **Auctioneer** | Show the next player, start bidding, run "Going 1 / 2 / 3", confirm the sale with **Sell player**, mark a player unsold, undo the last bid, pick unsold players for re-bidding, set the timer and increment | Big-screen "stage" view with large controls |
-| **Bidder** (team owner) | Bid for their team, rename their own team, see their points and squad | Mobile-first bidding view, large buttons |
+| **Admin** | Create, edit and delete auctions, import and edit players, create users, assign roles and teams, set rules, points, timer, theme and the background picture, override anything, export results | Control-panel dashboard |
+| **Auctioneer** | Show the next player, start bidding, run "Going 1 / 2 / 3", confirm the sale with **Sell player**, mark a player unsold, undo the last bid, pick unsold players for re-bidding, set the timer and increment, see the player list | Big-screen "stage" view with large controls |
+| **Bidder** (team owner) | Bid for their team, rename their own team, see their points and squad, see the player list | Mobile-first bidding view, large buttons |
 | **Spectator** | Watch the auction (view only) and use the chat. | Read-only display plus chat |
 
 - A user can have **several roles** (for example Admin + Auctioneer, or Admin + Bidder). The admin assigns roles and can change them at any time. A user who has more than one role picks which view to open.
 - A bidder is linked to exactly one team per auction.
 - A user **cannot hold both the Auctioneer and Bidder roles**. The server rejects that combination. Admin can be combined with either one.
-- Users log in with a username and a 4 to 6 digit PIN set by the admin. There is no public sign-up.
+- **Profiles.** Anyone can create a profile with their **name** (required) and **email**, or with their **Google account** (Sign in with Google). A new profile is a **Spectator**. Only the admin gives out the Admin, Auctioneer and Bidder roles.
+- **PINs.** Admins, auctioneers and bidders log in with their username or email **plus a 4 to 6 digit PIN** set by the admin (with Google: the Google account plus the PIN). Spectators need **no PIN**. When the admin gives a staff role to a profile without a PIN, the admin sets the PIN at the same time.
+- The admin can still create users directly (username and/or email, name, roles, and a PIN for staff roles), and can switch self-service sign-up off.
 
 ## 3. Core concepts
 - **Auction**: name, status (draft / live / paused / completed), theme, rules, list of players, teams.
@@ -26,7 +29,8 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 - **Bid**: team, player, amount in points, timestamp.
 - **Sale**: player, team, final points. A sale exists only once the Auctioneer presses **Sell player**.
 - **Chat message**: author, auction, text, timestamp.
-- **User**: username, display name, roles, PIN.
+- **User**: username, display name, email (optional, unique), linked Google account (optional), roles, PIN (only needed for Admin, Auctioneer and Bidder).
+- **Background picture**: one app-wide picture chosen by the admin: a built-in football picture, an uploaded picture, or none.
 
 ## 4. Rules (set per auction by the admin; the auctioneer can also change the timer and increment)
 ### 4.1 Points
@@ -80,14 +84,15 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 - The admin uploads `.xlsx` or `.csv`.
 - Flow: upload → preview the first 20 rows → map columns (name, category, **tier**, **base points**, **captain**, others) → validation report (missing names, non-numeric or negative base points, unknown tiers, duplicates) → confirm import.
 - Rows with errors are skipped, and the report lists them. Duplicates (same name, ignoring case and spaces) are flagged and skipped unless the admin keeps them.
-- A **Players** section, where the admin adds, edits or deletes players after import, including tier, base points and the captain flag. Editing is allowed while the auction is a draft, and during a live auction for players not yet up.
+- A **Players** section, where the admin sees every player once added or imported, and adds, edits or deletes players, including tier, base points and the captain flag. Editing is allowed while the auction is a draft, and during a live auction for players not yet up.
+- The **Auctioneer** and **Bidders** see the same player list (read-only) from their screens: name, tier, category, base points, captain flag and status (not yet up, sold to which team for how much, unsold).
 - Extra columns are stored as player attributes and shown on the player card.
 - Provide a downloadable **template file** with sample data, including tier, base points and captain columns.
 - Re-import into the same auction offers "replace" (draft only) or "append".
 - Export results to `.xlsx`/`.csv`: players, buying team, final points, unsold list, team points left.
 
 ## 6. Screens
-**Admin:** auctions list; auction setup (points, increment, timer, squad and tier limits, theme); import wizard; players section; users and roles; teams; live monitor; results and export.
+**Admin:** auctions list with Edit and Delete (only a draft or completed auction can be deleted, after a confirm; it removes its players, teams, bids and chat); auction setup (points, increment, timer, squad and tier limits, theme); import wizard; players section; users and roles; background picture; teams; live monitor; results and export.
 **Auctioneer:** current player (large); status (Showing / Bidding / Going 1 / 2 / 3 / Sold-pending); timer if on; current high bid and team; bid feed. Buttons: Show next player, Start bid, Going, Sell player, Unsold, Undo bid, Pause, Unsold round, End auction.
 **Bidder:** current player card, status and timer, current price, one big **Bid +X** button (disabled with the reason shown when the team can't bid), own points and squad, rename own team.
 **Spectator:** current player, bid ticker, all teams.
@@ -105,10 +110,11 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 - Sound and animation on SOLD and during Going 1/2/3, plus countdown tension in the last 5 s when the timer is on.
 - "Simulate bidders" admin button: bots bid randomly for teams that have no connected owner, staying within points and limits, for solo testing.
 - Team colours, with an emoji or initials as the logo in v1.
+- **Background picture**: football-themed pictures (stadium at night, pitch from above, match ball, goal net) shown faintly behind every screen, including the login page, under the theme's colours so text stays readable. The admin picks one, uploads their own (PNG, JPEG or WebP, up to 3 MB), or switches it off.
 
 ## 9. Non-goals (v1)
 - No real payments or real money.
-- No public sign-up; the admin creates all users.
+- No email verification or password reset: a profile's email is not confirmed (Google sign-in is). Spectators log in with their email alone, so a spectator profile is only as private as its email address.
 - No multi-admin organisations or billing.
 
 ## 10. Acceptance criteria (v1 done when)

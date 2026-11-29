@@ -112,3 +112,34 @@ def test_players_section_is_admin_only(client, auction_id, users) -> None:
     users.create_user("aud", "Auctioneer", "2222", [Role.AUCTIONEER])
     h = auth_header(client, "aud", "2222")
     assert client.get(f"/api/v1/auctions/{auction_id}/players", headers=h).status_code == 403
+
+
+def test_player_list_for_admin_auctioneer_and_bidder(client, headers, auction_id, users, db):
+    from app.models.user import Role
+
+    kiran = add(client, headers, auction_id, tier="Gold", attributes={"Club": "Reds"}).json()
+    add(client, headers, auction_id, name="Asha")
+    team = client.post(
+        f"/api/v1/auctions/{auction_id}/teams", headers=headers, json={"name": "Lions"}
+    ).json()
+    lot = db.get(Lot, kiran["id"])
+    lot.status, lot.sold_team_id, lot.sold_points = LotStatus.SOLD, team["id"], 140
+    db.commit()
+
+    users.create_user("aud", "Auctioneer", "2222", [Role.AUCTIONEER])
+    users.create_user("bid", "Bidder", "3333", [Role.BIDDER])
+    users.create_user("watch", "Watcher", None, [Role.SPECTATOR])
+    url = f"/api/v1/lobby/auctions/{auction_id}/players"
+    for who, pin in (("admin", "1234"), ("aud", "2222"), ("bid", "3333")):
+        res = client.get(url, headers=auth_header(client, who, pin))
+        assert res.status_code == 200, who
+        body = res.json()
+        assert body["auction"]["name"] == "Cup"
+        assert [p["name"] for p in body["players"]] == ["Kiran", "Asha"]
+        first = body["players"][0]
+        assert first["sold_team_name"] == "Lions" and first["sold_points"] == 140
+        assert first["attributes"] == {"Club": "Reds"}
+    spectator = client.post("/api/v1/auth/login", json={"username": "watch"}).json()
+    res = client.get(url, headers={"Authorization": f"Bearer {spectator['access_token']}"})
+    assert res.status_code == 403
+    assert client.get(url).status_code == 401

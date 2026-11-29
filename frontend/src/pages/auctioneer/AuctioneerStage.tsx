@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 
 import { CONTROL_ACTIONS, type LiveState } from '../../api/realtime'
 import { RoleShell } from '../../components/RoleShell'
+import { PlayersButton } from '../../components/players/PlayersDrawer'
 import { SoundToggle } from '../../components/live/SoundToggle'
 import { useAuctionSounds } from '../../hooks/useAuctionSounds'
 import { themeOf, themeStyle } from '../../themes/themes'
@@ -30,7 +31,7 @@ const SHELL = { className: 'bg-zinc-950 text-zinc-100', barClassName: 'bg-black/
 /** /auctioneer: pick an auction. */
 export function AuctioneerLobby() {
   return (
-    <RoleShell title="Auctioneer stage" {...SHELL}>
+    <RoleShell title="Auctioneer stage" {...SHELL} backdrop={0.3}>
       <AuctionLobby basePath="/auctioneer" skin="stage" intro="Choose the auction you are running." />
     </RoleShell>
   )
@@ -42,7 +43,14 @@ export function AuctioneerStage() {
   const socket = useLiveAuction(auctionId)
   const theme = socket.live?.theme
   return (
-    <RoleShell title="Auctioneer stage" {...SHELL} style={themeStyle(theme, 'stage')} theme={themeOf(theme).id}>
+    <RoleShell
+      title="Auctioneer stage"
+      {...SHELL}
+      backdrop={0.3}
+      style={themeStyle(theme, 'stage')}
+      theme={themeOf(theme).id}
+      actions={<PlayersButton auctionId={auctionId} skin="stage" />}
+    >
       <LiveGate socket={socket} skin="stage" backTo="/auctioneer">
         {(live) => <Stage live={live} socket={socket} />}
       </LiveGate>

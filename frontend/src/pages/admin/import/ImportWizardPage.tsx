@@ -160,7 +160,7 @@ export function ImportWizardPage() {
           onConfirm={() => save.mutate()}
         />
       )}
-      {step === 4 && result && <DoneStep result={result} auctionName={auction?.name ?? 'The auction'} onAgain={() => startOver()} />}
+      {step === 4 && result && <DoneStep result={result} auctionId={auction?.id ?? null} auctionName={auction?.name ?? 'The auction'} onAgain={() => startOver()} />}
     </div>
   )
 }

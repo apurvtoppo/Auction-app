@@ -5,6 +5,8 @@ import { RequireRole } from './components/RequireRole'
 import { useAuth } from './hooks/useAuth'
 import { AdminHome } from './pages/admin/AdminHome'
 import { AdminWelcome } from './pages/admin/AdminWelcome'
+import { BackgroundsPage } from './pages/admin/appearance/BackgroundsPage'
+import { PlayersLobby, PlayersPage } from './pages/admin/players/PlayersPage'
 import { AuctionSetupPage } from './pages/admin/auctions/AuctionSetupPage'
 import { AuctionsPage } from './pages/admin/auctions/AuctionsPage'
 import { ImportWizardPage } from './pages/admin/import/ImportWizardPage'
@@ -35,7 +37,10 @@ export function App() {
         <Route path="import" element={<ImportWizardPage />} />
         <Route path="auctions" element={<AuctionsPage />} />
         <Route path="auctions/:auctionId" element={<AuctionSetupPage />} />
+        <Route path="players" element={<PlayersLobby />} />
+        <Route path="players/:auctionId" element={<PlayersPage />} />
         <Route path="users" element={<UsersPage />} />
+        <Route path="background" element={<BackgroundsPage />} />
         <Route path="live" element={<AdminLiveLobby />} />
         <Route path="live/:auctionId" element={<AdminLivePage />} />
         <Route path="results" element={<ResultsLobby />} />

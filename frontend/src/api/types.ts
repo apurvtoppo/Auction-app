@@ -8,6 +8,17 @@ export interface User {
   username: string
   display_name: string
   roles: Role[]
+  email?: string | null
+  /** False for spectators who signed up themselves; staff roles need a PIN. */
+  has_pin?: boolean
+  google_linked?: boolean
+}
+
+/** Roles that log in with a PIN. Spectators never need one. */
+export const PIN_ROLES: readonly Role[] = ['admin', 'auctioneer', 'bidder']
+
+export function needsPin(roles: readonly Role[]): boolean {
+  return roles.some((r) => PIN_ROLES.includes(r))
 }
 
 export interface TokenResponse {

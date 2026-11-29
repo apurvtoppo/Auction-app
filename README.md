@@ -51,12 +51,21 @@ ruff check backend && npm --prefix frontend run lint
 | Method | Path | Who |
 |---|---|---|
 | GET | `/api/v1/health` | anyone |
-| POST | `/api/v1/auth/login` | anyone (username + PIN, returns a JWT) |
+| POST | `/api/v1/auth/login` | anyone (username or email; PIN for admin, auctioneer and bidder; returns a JWT) |
+| POST | `/api/v1/auth/signup` | anyone (name + email, creates a spectator with no PIN; off when `ALLOW_SIGNUP=false`) |
+| POST | `/api/v1/auth/google` | anyone (Google ID token, plus PIN for staff roles; only when `GOOGLE_CLIENT_ID` is set) |
+| GET | `/api/v1/auth/config` | anyone (is sign-up on, Google client id) |
 | GET | `/api/v1/auth/me` | logged in |
 | GET / POST | `/api/v1/users` | admin |
 | PUT | `/api/v1/users/{id}/roles` | admin |
 | GET / POST | `/api/v1/auctions` | admin (create a draft auction, optional tier limits) |
-| GET | `/api/v1/auctions/{id}` | admin |
+| GET / PATCH / DELETE | `/api/v1/auctions/{id}` | admin (delete only a draft or completed auction) |
+| GET | `/api/v1/lobby/auctions/{id}/players` | admin, auctioneer, bidder (read-only player list with status and buying team) |
+| GET | `/api/v1/appearance` | anyone (the active background picture) |
+| GET / POST | `/api/v1/appearance/backgrounds` | admin (list choices; upload PNG/JPEG/WebP, max 3 MB) |
+| PUT | `/api/v1/appearance/background` | admin (`{"key": "builtin:goal-net"}`, `upload:<id>` or `none`) |
+| DELETE | `/api/v1/appearance/backgrounds/{id}` | admin |
+| GET | `/api/v1/appearance/backgrounds/{id}/image` | anyone (the uploaded picture) |
 | GET / POST | `/api/v1/auctions/{id}/players` | admin |
 | PATCH / DELETE | `/api/v1/auctions/{id}/players/{player_id}` | admin (edit tier, base points, captain flag...) |
 | GET | `/api/v1/imports/template` | admin (template .xlsx with sample players) |

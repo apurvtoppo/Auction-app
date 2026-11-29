@@ -84,6 +84,18 @@ async def update_rules(
     return auction
 
 
+@router.delete("/{auction_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_auction(
+    auction_id: int,
+    svc: AuctionService = Depends(_auctions),
+    runtime: AuctionRuntime = Depends(get_runtime),
+) -> Response:
+    """Delete a draft or completed auction and everything in it."""
+    svc.delete(auction_id)
+    runtime.forget(auction_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/{auction_id}/setup", response_model=AuctionSetup)
 def get_setup(auction_id: int, svc: SetupService = Depends(_setup)) -> AuctionSetup:
     return svc.overview(auction_id)

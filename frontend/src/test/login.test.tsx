@@ -20,7 +20,7 @@ function mockLogin(roles: Role[]) {
 
 async function logIn() {
   const ue = userEvent.setup()
-  await ue.type(screen.getByLabelText('Username'), 'priya')
+  await ue.type(screen.getByLabelText('Username or email'), 'priya')
   await ue.type(screen.getByLabelText('PIN'), '1234')
   await ue.click(screen.getByRole('button', { name: 'Log in' }))
 }
@@ -40,15 +40,18 @@ describe('login page', () => {
     expect(screen.getByRole('heading', { name: 'Mock Auction' })).toBeInTheDocument()
   })
 
-  it('keeps the button disabled until the PIN has 4 digits and strips non-digits', async () => {
+  it('allows an empty PIN (spectators) but not a half-typed one, and strips non-digits', async () => {
     renderApp('/login')
     const ue = userEvent.setup()
-    await ue.type(screen.getByLabelText('Username'), 'priya')
+    const submit = () => screen.getByRole('button', { name: 'Log in' })
+    expect(submit()).toBeDisabled()
+    await ue.type(screen.getByLabelText('Username or email'), 'priya')
+    expect(submit()).toBeEnabled()
     await ue.type(screen.getByLabelText('PIN'), '1a2b3')
     expect(screen.getByLabelText('PIN')).toHaveValue('123')
-    expect(screen.getByRole('button', { name: 'Log in' })).toBeDisabled()
+    expect(submit()).toBeDisabled()
     await ue.type(screen.getByLabelText('PIN'), '4')
-    expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled()
+    expect(submit()).toBeEnabled()
   })
 
   it('sends a bidder to the bidder view', async () => {

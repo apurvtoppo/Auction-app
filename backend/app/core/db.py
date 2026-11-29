@@ -54,7 +54,8 @@ def add_missing_columns(bind: Engine | None = None) -> list[str]:
 
     There are no migrations in v1. `create_all` makes new tables but never changes old ones,
     so a column added later (for example `auctions.sounds_enabled`) is added here, with its
-    server default. Only plain additions are handled; returns "table.column" for each one.
+    server default (or as a plain nullable column), plus any missing indexes. Only plain
+    additions are handled; returns "table.column" for each one.
     """
     target = bind or engine
     if target.dialect.name != "sqlite":
@@ -67,9 +68,15 @@ def add_missing_columns(bind: Engine | None = None) -> list[str]:
                 continue
             existing = {c["name"] for c in inspector.get_columns(table.name)}
             for column in table.columns:
-                if column.name in existing or column.server_default is None:
+                if column.name in existing:
                     continue
                 ddl_type = column.type.compile(dialect=target.dialect)
+                if column.server_default is None:
+                    if column.nullable:  # a plain nullable column needs no default
+                        ddl = f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {ddl_type}'
+                        conn.execute(text(ddl))
+                        added.append(f"{table.name}.{column.name}")
+                    continue
                 default = column.server_default.arg  # type: ignore[attr-defined]
                 default_sql = (
                     default.compile(dialect=target.dialect)
@@ -84,4 +91,6 @@ def add_missing_columns(bind: Engine | None = None) -> list[str]:
                     )
                 )
                 added.append(f"{table.name}.{column.name}")
+            for index in table.indexes:  # e.g. the unique index on users.email
+                index.create(conn, checkfirst=True)
     return added
