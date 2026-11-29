@@ -64,6 +64,7 @@ describe('create profile', () => {
     renderApp('/login')
     const ue = userEvent.setup()
     await ue.click(await screen.findByRole('tab', { name: 'Create profile' }))
+    expect(screen.getByText('Join the application to view the auction')).toBeInTheDocument()
     const submit = screen.getByRole('button', { name: 'Create profile' })
     await ue.type(screen.getByLabelText('Email'), 'priya@example')
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument()
@@ -72,6 +73,9 @@ describe('create profile', () => {
     await ue.type(screen.getByLabelText('Your name'), 'Priya')
     await ue.click(submit)
     expect(await screen.findByRole('heading', { name: 'Live auction' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Profile created successfully, contact admin for higher roles')
+    await ue.click(screen.getByRole('button', { name: 'Close message' }))
+    expect(screen.queryByText(/Profile created successfully/)).not.toBeInTheDocument()
     expect(calls.find((c) => c.key === 'POST /api/v1/auth/signup')?.body).toEqual({
       display_name: 'Priya',
       email: 'priya@example.com',
