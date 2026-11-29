@@ -8,7 +8,7 @@ Read `SPEC.md` first. It is the source of truth for product behaviour.
 - **Database:** SQLite for the running app. Excel/CSV files are **import/export formats only**, not the live store.
 - **Excel/CSV handling:** pandas + openpyxl
 - **Realtime:** FastAPI WebSockets (one room per auction)
-- **Auth:** simple username + PIN, JWT in an Authorization header. The admin creates all users. No public sign-up.
+- **Auth:** username or email + PIN (PIN only for admin, auctioneer and bidder), optional Google sign-in (ID token checked server-side), JWT in an Authorization header. Anyone can create a spectator profile; only the admin gives other roles.
 - **Tests:** pytest (backend), Vitest + React Testing Library (frontend)
 
 ## Repo layout
