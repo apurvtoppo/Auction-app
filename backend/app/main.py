@@ -19,6 +19,7 @@ from app.routers import (
     bidding_settings,
     chat,
     health,
+    images,
     imports,
     live,
     lobby,
@@ -86,6 +87,7 @@ def create_app() -> FastAPI:
         realtime.router,
         results.router,
         appearance.router,
+        images.router,
     )
     for router in routers:
         app.include_router(router, prefix=API_PREFIX)

@@ -2,25 +2,19 @@
 
 The admin picks one of the built-in pictures, uploads their own, or switches the picture
 off. Everyone sees the same choice: the login page, every role screen and the admin panel.
-Built-in pictures ship with the frontend under /backgrounds/. Uploads are PNG, JPEG or WebP
-only (checked by their first bytes, never by the filename), at most 3 MB each.
+Built-in pictures ship with the frontend under /backgrounds/. Uploads can be any picture
+format at any size (see image_service): they are converted to WebP and shrunk on the way in.
 """
 
 from dataclasses import dataclass
 
 from app.models.appearance import BackgroundImage
 from app.repositories.appearance_repository import AppearanceRepository
-from app.services.errors import (
-    ConflictError,
-    NotFoundError,
-    PayloadTooLargeError,
-    ServiceError,
-    UnsupportedFileError,
-)
+from app.services.errors import ConflictError, NotFoundError
+from app.services.image_service import BACKGROUND_SIDE, convert_image
 
 SETTING_KEY = "background"
 NO_BACKGROUND = "none"
-MAX_IMAGE_BYTES = 3 * 1024 * 1024
 MAX_UPLOADS = 12
 API_IMAGE_PATH = "/api/v1/appearance/backgrounds/{id}/image"
 
@@ -46,17 +40,6 @@ class Background:
 
 def builtin_url(name: str) -> str:
     return f"/backgrounds/{name}.svg"
-
-
-def sniff_image_type(data: bytes) -> str | None:
-    """The image's real type from its first bytes, or None for anything else (SVG too)."""
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if data.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp"
-    return None
 
 
 class AppearanceService:
@@ -86,20 +69,14 @@ class AppearanceService:
         return self.current()
 
     def upload(self, data: bytes, label: str, make_active: bool = True) -> Background:
-        """Store an uploaded picture after checking its size and type."""
-        if not data:
-            raise ServiceError("The file is empty.")
-        if len(data) > MAX_IMAGE_BYTES:
-            raise PayloadTooLargeError("Pictures can be at most 3 MB.")
-        content_type = sniff_image_type(data)
-        if content_type is None:
-            raise UnsupportedFileError("Please upload a PNG, JPEG or WebP picture.")
+        """Convert an uploaded picture of any format and size, store it, and (by default) use it."""
         if self.repo.count_images() >= MAX_UPLOADS:
             raise ConflictError(
                 f"You can keep up to {MAX_UPLOADS} uploaded pictures. Delete one first."
             )
+        picture = convert_image(data, BACKGROUND_SIDE)
         clean_label = " ".join(label.split())[:80] or "My picture"
-        image = self.repo.add_image(clean_label, content_type, data)
+        image = self.repo.add_image(clean_label, picture.content_type, picture.data)
         background = self._uploaded(image)
         if make_active:
             self.repo.set_setting(SETTING_KEY, background.key)

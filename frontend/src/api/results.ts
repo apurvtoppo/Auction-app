@@ -12,6 +12,7 @@ export interface ResultPlayer {
   tier: string
   base_points: number
   outcome: PlayerOutcome
+  photo_url?: string | null
   team_id: number | null
   team_name: string | null
   /** Price paid; 0 for captains, null if not drafted. */
@@ -23,6 +24,7 @@ export interface ResultTeam {
   name: string
   colour: string
   logo: string
+  logo_url?: string | null
   owner_name: string | null
   points_budget: number
   points_spent: number

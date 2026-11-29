@@ -221,7 +221,7 @@ describe('background picture', () => {
   it('shows the admin choice behind screens and lets the admin switch it', async () => {
     const choices = {
       active_key: 'builtin:stadium-night',
-      max_upload_mb: 3,
+      max_upload_mb: 50,
       choices: [
         { key: 'builtin:stadium-night', label: 'Stadium at night', url: '/backgrounds/stadium-night.svg', builtin: true },
         { key: 'upload:4', label: 'Our ground', url: '/api/v1/appearance/backgrounds/4/image', builtin: false },

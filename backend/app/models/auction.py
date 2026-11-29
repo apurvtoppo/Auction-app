@@ -18,6 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
+from app.models.appearance import image_url
 from app.models.user import utcnow
 
 
@@ -129,6 +130,10 @@ class Team(Base):
     name: Mapped[str] = mapped_column(String(80))
     colour: Mapped[str] = mapped_column(String(20), default="#2563eb")
     logo: Mapped[str] = mapped_column(String(16), default="")
+    # An uploaded logo picture (stored_images.id); shown instead of the emoji when set.
+    logo_image_id: Mapped[int | None] = mapped_column(
+        ForeignKey("stored_images.id", ondelete="SET NULL"), nullable=True
+    )
     points_budget: Mapped[int] = mapped_column(Integer)
     owner_user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -160,8 +165,16 @@ class Lot(Base):
         ForeignKey("teams.id", ondelete="SET NULL"), nullable=True
     )
     sold_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # The player's photo (stored_images.id).
+    photo_image_id: Mapped[int | None] = mapped_column(
+        ForeignKey("stored_images.id", ondelete="SET NULL"), nullable=True
+    )
 
     auction: Mapped[Auction] = relationship(back_populates="lots", foreign_keys=[auction_id])
+
+    @property
+    def photo_url(self) -> str | None:
+        return image_url(self.photo_image_id)
 
 
 class Bid(Base):

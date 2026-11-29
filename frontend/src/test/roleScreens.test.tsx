@@ -171,7 +171,7 @@ describe('bidder screen', () => {
     expect(within(squad).getByText('A: 1/1')).toBeInTheDocument()
 
     const ue = userEvent.setup()
-    await ue.click(screen.getByRole('button', { name: 'Rename team' }))
+    await ue.click(screen.getByRole('button', { name: 'Rename or change logo' }))
     const input = screen.getByLabelText('Team name')
     await ue.clear(input)
     await ue.type(input, 'Roar FC')

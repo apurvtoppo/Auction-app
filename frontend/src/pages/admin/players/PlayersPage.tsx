@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 
 import { errorText } from '../../../api/errors'
@@ -12,6 +12,8 @@ import {
   type PlayerEntry,
   type PlayerInput,
 } from '../../../api/players'
+import { IMAGE_ACCEPT, pictureProblem, removePlayerPhoto, setPlayerPhoto } from '../../../api/images'
+import { PictureField } from '../../../components/PictureField'
 import { PlayerTable } from '../../../components/players/PlayerTable'
 import { ErrorNote } from '../ErrorNote'
 import { StatusBadge } from '../StatusBadge'
@@ -213,13 +215,31 @@ function AddPlayerForm({ auctionId, tiers }: { auctionId: number; tiers: string[
   const [d, setD] = useState<Draft>(empty)
   const [problem, setProblem] = useState<string | null>(null)
   const [added, setAdded] = useState<string | null>(null)
+  const [photo, setPhoto] = useState<File | null>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
   const refresh = useRefreshPlayers(auctionId)
   const add = useMutation({
-    mutationFn: () =>
-      addPlayer(auctionId, { name: d.name.trim(), category: d.category.trim(), tier: d.tier, base_points: Number(d.base), is_captain: d.captain }),
-    onSuccess: () => {
-      setAdded(`${d.name.trim()} added.`)
+    mutationFn: async () => {
+      const created = (await addPlayer(auctionId, {
+        name: d.name.trim(),
+        category: d.category.trim(),
+        tier: d.tier,
+        base_points: Number(d.base),
+        is_captain: d.captain,
+      })) as { id: number }
+      if (!photo) return null
+      try {
+        await setPlayerPhoto(auctionId, created.id, photo)
+        return null
+      } catch (err) {
+        return errorText(err)
+      }
+    },
+    onSuccess: (photoError) => {
+      setAdded(photoError ? `${d.name.trim()} added, but the photo didn't upload: ${photoError}` : `${d.name.trim()} added.`)
       setD(empty)
+      setPhoto(null)
+      if (photoInput.current) photoInput.current.value = ''
       refresh()
     },
   })
@@ -227,7 +247,7 @@ function AddPlayerForm({ auctionId, tiers }: { auctionId: number; tiers: string[
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     setAdded(null)
-    const p = draftProblem(d)
+    const p = draftProblem(d) ?? (photo ? pictureProblem(photo) : null)
     setProblem(p)
     if (!p) add.mutate()
   }
@@ -236,6 +256,16 @@ function AddPlayerForm({ auctionId, tiers }: { auctionId: number; tiers: string[
     <form onSubmit={onSubmit} className={`${card} space-y-3`} aria-label="Add a player">
       <h3 className="font-display text-lg font-bold">Add a player</h3>
       <PlayerFields d={d} set={(patch) => setD({ ...d, ...patch })} tiers={tiers} idPrefix="new-player" />
+      <label className="block">
+        <span className={labelClass}>Photo (optional, any picture)</span>
+        <input
+          ref={photoInput}
+          type="file"
+          accept={IMAGE_ACCEPT}
+          className="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
+          onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+        />
+      </label>
       {problem && <ErrorNote>{problem}</ErrorNote>}
       {add.isError && <ErrorNote>{errorText(add.error)}</ErrorNote>}
       {added && (
@@ -285,6 +315,14 @@ function EditPlayerForm({ auctionId, player, tiers, onDone }: { auctionId: numbe
 
   return (
     <form onSubmit={onSubmit} className="mt-3 space-y-3 rounded-lg border border-indigo-100 bg-indigo-50/50 p-3" aria-label={`Edit ${player.name}`}>
+      <PictureField
+        label="photo"
+        url={player.photo_url}
+        preview="h-20 w-20 rounded-xl object-cover object-top"
+        onUpload={(file) => setPlayerPhoto(auctionId, player.id, file)}
+        onRemove={() => removePlayerPhoto(auctionId, player.id)}
+        onDone={refresh}
+      />
       <PlayerFields d={d} set={(patch) => setD({ ...d, ...patch })} tiers={tiers} idPrefix={`p${player.id}`} />
       {problem && <ErrorNote>{problem}</ErrorNote>}
       {save.isError && <ErrorNote>{errorText(save.error)}</ErrorNote>}

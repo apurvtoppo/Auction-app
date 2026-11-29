@@ -96,12 +96,21 @@ class UserService:
         display_name: str | None,
         pin: str | None,
         email: str | None = None,
+        username: str | None = None,
     ) -> User:
-        """Change a user's display name or email, and/or reset their PIN."""
+        """Change a user's display name, username or email, and/or reset their PIN."""
         user = self.users.get_by_id(user_id)
         if user is None:
             raise NotFoundError("User not found.")
         changes: dict[str, object] = {}
+        if username is not None:
+            key = normalise_username(username)
+            if not key:
+                raise ServiceError("Username can't be blank.")
+            other = self.users.get_by_username(key)
+            if other is not None and other.id != user.id:
+                raise ConflictError(f"Username '{key}' is already taken.")
+            changes["username"] = key
         if display_name is not None:
             if not display_name.strip():
                 raise ServiceError("Display name can't be blank.")
@@ -120,6 +129,26 @@ class UserService:
                 raise ServiceError(PIN_FORMAT)
             changes["pin_hash"] = hash_pin(pin)
         return self.users.update(user, changes) if changes else user
+
+    def delete_user(self, user_id: int, acting_user_id: int) -> None:
+        """Delete a profile. Not yourself, not the last admin, and not a team owner.
+
+        Their chat messages go with them; bids they placed stay, without their name.
+        """
+        user = self.users.get_by_id(user_id)
+        if user is None:
+            raise NotFoundError("User not found.")
+        if user.id == acting_user_id:
+            raise RoleConflictError("You can't delete your own profile.")
+        if Role.ADMIN in user.roles and self.users.count_with_role(Role.ADMIN) <= 1:
+            raise RoleConflictError("This is the last admin. Make someone else admin first.")
+        owned = self.teams.list_owned_by(user.id) if self.teams else []
+        if owned:
+            names = ", ".join(t.name for t in owned)
+            raise RoleConflictError(
+                f"{user.display_name} owns {names}. Give the team another owner first."
+            )
+        self.users.delete(user)
 
     def ensure_admin(self, username: str, display_name: str, pin: str) -> tuple[User, bool]:
         """Create the first admin if missing. Returns (user, created)."""

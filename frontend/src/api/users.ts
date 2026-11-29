@@ -23,8 +23,21 @@ export function setRoles(userId: number, roles: Role[], pin?: string): Promise<U
   return apiFetch<User>(`/users/${userId}/roles`, { method: 'PUT', body: JSON.stringify({ roles, pin: pin || null }) })
 }
 
-export function updateUser(userId: number, body: { display_name?: string; email?: string; pin?: string }): Promise<User> {
+export interface UserEdit {
+  username?: string
+  display_name?: string
+  /** An empty string removes the email. */
+  email?: string
+  pin?: string
+}
+
+export function updateUser(userId: number, body: UserEdit): Promise<User> {
   return apiFetch<User>(`/users/${userId}`, { method: 'PATCH', body: JSON.stringify(body) })
+}
+
+/** Not your own profile, not the last admin, and not someone who owns a team. */
+export function deleteUser(userId: number): Promise<void> {
+  return apiFetch<void>(`/users/${userId}`, { method: 'DELETE' })
 }
 
 /** Mirrors backend role_rules: never Auctioneer and Bidder together, at least one role. */

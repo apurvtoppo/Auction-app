@@ -116,6 +116,7 @@ class TeamOut(BaseModel):
     name: str
     colour: str
     logo: str
+    logo_url: str | None = None
     points_budget: int
     points_left: int
     owner_user_id: int | None
@@ -165,6 +166,7 @@ class PlayerOut(BaseModel):
     status: LotStatus
     sold_team_id: int | None
     sold_points: int | None
+    photo_url: str | None = None
 
 
 class PlayerCreate(BaseModel):

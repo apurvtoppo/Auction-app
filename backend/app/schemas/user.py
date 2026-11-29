@@ -85,8 +85,10 @@ class RolesUpdate(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    """Admin edit of a user: display name, email and/or a new PIN. An empty email clears it."""
+    """Admin edit of a user: display name, username, email and/or a new PIN. An empty email
+    clears it."""
 
+    username: str | None = Field(default=None, pattern=USERNAME_PATTERN)
     display_name: str | None = Field(default=None, min_length=1, max_length=100)
     email: str | None = Field(default=None, max_length=254)
     pin: str | None = Field(default=None, pattern=PIN_PATTERN, description="4 to 6 digits")

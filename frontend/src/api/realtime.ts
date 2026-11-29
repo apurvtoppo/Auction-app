@@ -19,6 +19,7 @@ export interface LivePlayer {
   tier: string
   base_points: number
   is_captain: boolean
+  photo_url?: string | null
   attributes: Record<string, unknown>
   status: LotStatus
   sold_team_id: number | null

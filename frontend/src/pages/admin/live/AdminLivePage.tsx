@@ -14,6 +14,7 @@ import { ChatPanel } from '../../../components/live/ChatPanel'
 import { canEnd, canPickUnsold, canShowNext, stageControls } from '../../../components/live/controls'
 import { ConnectionPill, LiveGate } from '../../../components/live/LiveGate'
 import { PlayerFacts } from '../../../components/live/PlayerFacts'
+import { PlayerPhoto } from '../../../components/live/PlayerPhoto'
 import { TeamBadge } from '../../../components/live/TeamPanel'
 import {
   parseAuctionId,
@@ -83,9 +84,12 @@ function Monitor({ live, socket }: { live: LiveState; socket: LiveAuction }) {
         <div className="min-w-0 space-y-5">
           <section aria-label="Player on stage" className={card}>
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">On stage</p>
-                <h3 className="mt-1 truncate font-display text-3xl font-extrabold">{live.player?.name ?? 'Nobody'}</h3>
+              <div className="flex min-w-0 items-center gap-4">
+                {live.player && <PlayerPhoto player={live.player} className="h-16 w-16 rounded-xl" />}
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">On stage</p>
+                  <h3 className="mt-1 truncate font-display text-3xl font-extrabold">{live.player?.name ?? 'Nobody'}</h3>
+                </div>
               </div>
               {live.player && (
                 <div className="text-right">

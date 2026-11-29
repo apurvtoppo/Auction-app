@@ -4,13 +4,13 @@ import { useRef, useState, type FormEvent } from 'react'
 import {
   chooseBackground,
   deleteBackground,
-  IMAGE_TYPES,
   listBackgrounds,
   NO_BACKGROUND,
   uploadBackground,
   type Background,
 } from '../../../api/appearance'
 import { errorText } from '../../../api/errors'
+import { IMAGE_ACCEPT, MAX_UPLOAD_MB, pictureProblem } from '../../../api/images'
 import { APPEARANCE_KEY } from '../../../hooks/useBackground'
 import { ErrorNote } from '../ErrorNote'
 import { card, inputClass, labelClass, primaryButton } from '../ui'
@@ -38,7 +38,7 @@ export function BackgroundsPage() {
         </p>
       </header>
 
-      <UploadForm maxMb={list.data?.max_upload_mb ?? 3} onDone={refresh} />
+      <UploadForm maxMb={list.data?.max_upload_mb ?? MAX_UPLOAD_MB} onDone={refresh} />
 
       <section className={card} aria-label="Choose a background">
         {list.isPending && <p className="text-slate-600">Loading pictures…</p>}
@@ -150,13 +150,7 @@ function UploadForm({ maxMb, onDone }: { maxMb: number; onDone: () => void }) {
 
   function pick(f: File | null) {
     setFile(f)
-    setProblem(
-      f && !IMAGE_TYPES.includes(f.type)
-        ? 'Please pick a PNG, JPEG or WebP picture.'
-        : f && f.size > maxMb * 1024 * 1024
-          ? `Pictures can be at most ${maxMb} MB.`
-          : null,
-    )
+    setProblem(f ? pictureProblem(f) : null)
   }
 
   function onSubmit(e: FormEvent) {
@@ -168,8 +162,8 @@ function UploadForm({ maxMb, onDone }: { maxMb: number; onDone: () => void }) {
     <form onSubmit={onSubmit} className={`${card} space-y-3`} aria-label="Upload your own picture">
       <h3 className="font-display text-lg font-bold">Upload your own picture</h3>
       <p className="text-sm text-slate-600">
-        PNG, JPEG or WebP, up to {maxMb} MB. A wide picture (at least 1600 × 1000) looks best. It becomes the background
-        straight away.
+        Any picture works: a phone photo (including iPhone HEIC), PNG, JPEG, WebP, GIF, SVG and more, up to {maxMb} MB.
+        Big pictures are shrunk for you. A wide picture looks best. It becomes the background straight away.
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
@@ -177,7 +171,7 @@ function UploadForm({ maxMb, onDone }: { maxMb: number; onDone: () => void }) {
           <input
             ref={fileInput}
             type="file"
-            accept={IMAGE_TYPES.join(',')}
+            accept={IMAGE_ACCEPT}
             className="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
             onChange={(e) => pick(e.target.files?.[0] ?? null)}
           />

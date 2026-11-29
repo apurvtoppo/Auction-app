@@ -2,8 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 
 import { errorText } from '../../../api/errors'
+import { removeTeamLogo, setTeamLogo } from '../../../api/images'
 import { assignCaptain, createTeam, deleteTeam, updateTeam, type AuctionRules, type Team, type TeamInput } from '../../../api/setup'
 import type { User } from '../../../api/types'
+import { PictureField } from '../../../components/PictureField'
 import { ErrorNote } from '../ErrorNote'
 import { card, dangerButton, inputClass, labelClass, primaryButton, secondaryButton, selectClass } from '../ui'
 
@@ -89,13 +91,17 @@ function TeamItem({ auction, team, teams, bidders }: { auction: AuctionRules; te
         ) : (
           <>
             <div className="flex items-start gap-3">
-              <span
-                aria-hidden="true"
-                className="grid size-11 shrink-0 place-items-center rounded-full text-lg font-bold text-white"
-                style={{ backgroundColor: team.colour }}
-              >
-                {team.logo || initials(team.name)}
-              </span>
+              {team.logo_url ? (
+                <img src={team.logo_url} alt="" aria-hidden="true" className="size-11 shrink-0 rounded-full bg-white object-contain ring-2" style={{ ['--tw-ring-color' as string]: team.colour }} />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="grid size-11 shrink-0 place-items-center rounded-full text-lg font-bold text-white"
+                  style={{ backgroundColor: team.colour }}
+                >
+                  {team.logo || initials(team.name)}
+                </span>
+              )}
               <div className="min-w-0 flex-1">
                 <h4 className="truncate font-semibold text-slate-900">{team.name}</h4>
                 <p className="text-sm text-slate-600">{team.owner_name ? `Bidder: ${team.owner_name}` : 'No bidder yet'}</p>
@@ -213,10 +219,26 @@ function TeamForm({
           <input className={`${inputClass} mt-1`} value={v.name} maxLength={80} onChange={(e) => setV({ ...v, name: e.target.value })} />
         </label>
         <label className="block">
-          <span className={labelClass}>Logo</span>
+          <span className={labelClass}>Emoji logo</span>
           <input className={`${inputClass} mt-1`} value={v.logo} maxLength={8} placeholder="🦁 or LK" onChange={(e) => setV({ ...v, logo: e.target.value })} />
         </label>
       </div>
+      {team && (
+        <div>
+          <span className={labelClass}>Logo picture</span>
+          <div className="mt-1">
+            <PictureField
+              label="logo"
+              url={team.logo_url}
+              preview="h-14 w-14 rounded-full bg-white object-contain"
+              onUpload={(file) => setTeamLogo(auction.id, team.id, file)}
+              onRemove={() => removeTeamLogo(auction.id, team.id)}
+              onDone={() => void queryClient.invalidateQueries({ queryKey: ['setup', auction.id] })}
+            />
+          </div>
+          <p className="mt-1 text-xs text-slate-500">Shown instead of the emoji. The team's bidder can change it too.</p>
+        </div>
+      )}
       <fieldset>
         <legend className={labelClass}>Colour</legend>
         <div className="mt-1 flex flex-wrap items-center gap-2">

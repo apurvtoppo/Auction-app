@@ -234,3 +234,51 @@ def test_old_users_table_gets_email_and_google_columns(tmp_path) -> None:
     with engine.begin() as conn:
         assert conn.execute(text("SELECT email FROM users")).scalar() is None
     engine.dispose()
+
+
+# ---------- Admin edits and deletes profiles ----------
+
+
+def test_admin_edits_username_name_and_email(client, users, admin) -> None:
+    h = auth_header(client, "admin", "1234")
+    u = users.create_user("watcher", "Watcher", None, [Role.SPECTATOR]).id
+    users.create_user("taken", "Taken", None, [Role.SPECTATOR])
+    body = {"username": "Fan.One", "display_name": "Fan One", "email": "fan@example.com"}
+    res = client.patch(f"/api/v1/users/{u}", headers=h, json=body)
+    assert res.status_code == 200, res.text
+    assert res.json()["username"] == "fan.one" and res.json()["display_name"] == "Fan One"
+    clash = client.patch(f"/api/v1/users/{u}", headers=h, json={"username": "taken"})
+    assert clash.status_code == 409
+
+
+def test_admin_deletes_profiles_with_safety_rules(client, users, admin, db) -> None:
+    h = auth_header(client, "admin", "1234")
+    fan = users.create_user("fan", "Fan", None, [Role.SPECTATOR]).id
+    assert client.delete(f"/api/v1/users/{fan}", headers=h).status_code == 204
+    assert all(u["id"] != fan for u in client.get("/api/v1/users", headers=h).json())
+    assert client.delete(f"/api/v1/users/{fan}", headers=h).status_code == 404
+
+    # not yourself (which also covers the last admin)
+    mine = client.delete(f"/api/v1/users/{admin.id}", headers=h)
+    assert mine.status_code == 422 and "your own" in mine.json()["detail"]
+
+    # not a team owner
+    cap = users.create_user("cap", "Captain", "3331", [Role.BIDDER]).id
+    auction = client.post("/api/v1/auctions", headers=h, json={"name": "Cup"}).json()["id"]
+    client.post(
+        f"/api/v1/auctions/{auction}/teams", headers=h, json={"name": "Lions", "owner_user_id": cap}
+    )
+    owner = client.delete(f"/api/v1/users/{cap}", headers=h)
+    assert owner.status_code == 422 and "Lions" in owner.json()["detail"]
+
+    # a deleted user's login stops working
+    other = users.create_user("admin2", "Second", "5555", [Role.ADMIN]).id
+    h2 = auth_header(client, "admin2", "5555")
+    assert client.delete(f"/api/v1/users/{other}", headers=h).status_code == 204
+    assert client.get("/api/v1/users", headers=h2).status_code == 401
+
+
+def test_only_admin_deletes_profiles(client, users, admin) -> None:
+    users.create_user("bid", "Bidder", "3333", [Role.BIDDER])
+    h = auth_header(client, "bid", "3333")
+    assert client.delete(f"/api/v1/users/{admin.id}", headers=h).status_code == 403

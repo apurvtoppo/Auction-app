@@ -10,6 +10,7 @@
 
 from typing import Any
 
+from app.models.appearance import image_url
 from app.models.auction import Auction, AuctionStatus, Lot, LotStatus, Team
 from app.models.user import Role, User
 from app.repositories.auction_repository import AuctionRepository, LotRepository, TeamRepository
@@ -61,6 +62,7 @@ class TeamService:
                     name=team.name,
                     colour=team.colour,
                     logo=team.logo,
+                    logo_url=image_url(team.logo_image_id),
                     points_budget=team.points_budget,
                     points_left=team.points_budget - spent,
                     owner_user_id=team.owner_user_id,

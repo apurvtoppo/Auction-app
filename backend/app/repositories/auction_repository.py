@@ -6,7 +6,17 @@ from typing import Any
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.models.appearance import StoredImage
 from app.models.auction import Auction, Bid, Lot, LotStatus, Team
+
+
+def _drop_pictures(db: Session, *queries: Any) -> None:
+    """Delete the photos/logos the rows in `queries` point to, so none are left behind.
+
+    Each query selects image ids; the caller's commit makes the deletion stick.
+    """
+    for query in queries:
+        db.execute(delete(StoredImage).where(StoredImage.id.in_(query)))
 
 
 class AuctionRepository:
@@ -42,6 +52,11 @@ class AuctionRepository:
         """Delete an auction; teams, players, bids and chat go with it (ON DELETE CASCADE)."""
         auction.current_lot_id = None
         self.db.flush()
+        _drop_pictures(
+            self.db,
+            select(Lot.photo_image_id).where(Lot.auction_id == auction.id),
+            select(Team.logo_image_id).where(Team.auction_id == auction.id),
+        )
         self.db.delete(auction)
         self.db.commit()
 
@@ -101,6 +116,7 @@ class TeamRepository:
                 lot.sold_team_id = None
                 lot.sold_points = None
                 lot.status = LotStatus.AVAILABLE
+            _drop_pictures(self.db, select(Team.logo_image_id).where(Team.id == team.id))
             self.db.delete(team)
             self.db.commit()
         except Exception:
@@ -155,6 +171,7 @@ class LotRepository:
         return lot
 
     def delete(self, lot: Lot) -> None:
+        _drop_pictures(self.db, select(Lot.photo_image_id).where(Lot.id == lot.id))
         self.db.delete(lot)
         self.db.commit()
 
@@ -162,6 +179,9 @@ class LotRepository:
         """Insert imported players in one transaction, optionally removing existing ones first."""
         try:
             if replace:
+                _drop_pictures(
+                    self.db, select(Lot.photo_image_id).where(Lot.auction_id == auction_id)
+                )
                 self.db.execute(delete(Lot).where(Lot.auction_id == auction_id))
             lots = [Lot(auction_id=auction_id, **row) for row in rows]
             self.db.add_all(lots)

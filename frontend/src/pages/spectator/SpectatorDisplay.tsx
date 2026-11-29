@@ -9,6 +9,7 @@ import { AuctionLobby } from '../../components/live/AuctionLobby'
 import { ChatPanel } from '../../components/live/ChatPanel'
 import { ConnectionPill, LiveGate } from '../../components/live/LiveGate'
 import { PlayerFacts } from '../../components/live/PlayerFacts'
+import { PlayerPhoto } from '../../components/live/PlayerPhoto'
 import { TeamBadge, TeamPanel } from '../../components/live/TeamPanel'
 import {
   parseAuctionId,
@@ -90,9 +91,12 @@ function Broadcast({ live, socket }: { live: LiveState; socket: LiveAuction }) {
           {live.player ? (
             <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
               <div className="min-w-0">
-                <h3 className="break-words font-display text-5xl font-extrabold leading-none text-white sm:text-7xl 2xl:text-8xl">
-                  {live.player.name}
-                </h3>
+                <div className="flex items-center gap-6">
+                  <PlayerPhoto player={live.player} className="h-28 w-28 rounded-full ring-4 ring-fuchsia-300/60 sm:h-44 sm:w-44" />
+                  <h3 className="min-w-0 break-words font-display text-5xl font-extrabold leading-none text-white sm:text-7xl 2xl:text-8xl">
+                    {live.player.name}
+                  </h3>
+                </div>
                 <div className="mt-6">
                   <PlayerFacts
                     player={live.player}

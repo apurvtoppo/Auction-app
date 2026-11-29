@@ -14,11 +14,8 @@ from app.schemas.appearance import (
     BackgroundChoose,
     BackgroundOut,
 )
-from app.services.appearance_service import (
-    MAX_IMAGE_BYTES,
-    NO_BACKGROUND,
-    AppearanceService,
-)
+from app.services.appearance_service import NO_BACKGROUND, AppearanceService
+from app.services.image_service import MAX_UPLOAD_BYTES
 from app.services.import_parser import read_limited
 
 router = APIRouter(prefix="/appearance", tags=["appearance"])
@@ -45,7 +42,7 @@ def list_backgrounds(svc: AppearanceService = Depends(_service)) -> BackgroundCh
     return BackgroundChoices(
         active_key=current.key if current else NO_BACKGROUND,
         choices=[BackgroundOut.model_validate(c) for c in svc.choices()],
-        max_upload_mb=MAX_IMAGE_BYTES // (1024 * 1024),
+        max_upload_mb=MAX_UPLOAD_BYTES // (1024 * 1024),
     )
 
 
@@ -68,8 +65,8 @@ def upload_background(
     label: str = Form(default="", max_length=80),
     svc: AppearanceService = Depends(_service),
 ) -> BackgroundOut:
-    """Upload a PNG, JPEG or WebP picture (max 3 MB) and make it the background."""
-    data = read_limited(file.file, MAX_IMAGE_BYTES)
+    """Upload any picture (converted to WebP, up to 50 MB) and make it the background."""
+    data = read_limited(file.file, MAX_UPLOAD_BYTES)
     return BackgroundOut.model_validate(svc.upload(data, label))
 
 
