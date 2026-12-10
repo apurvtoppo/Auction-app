@@ -218,6 +218,16 @@ describe('spectator display', () => {
     expect(lions).toHaveTextContent('Cap One · A · captain')
   })
 
+  it('opens every team squad pitch and the player pool', async () => {
+    await open('spectator', '/spectator/7', liveState())
+    expect(screen.getByRole('button', { name: 'Players' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Squads' }))
+    const dialog = screen.getByRole('dialog', { name: 'Squads' })
+    expect(within(dialog).getByRole('region', { name: 'Lions squad' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('region', { name: 'Tigers squad' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('combobox', { name: 'Formation' })).toBeNull() // view only
+  })
+
   it('shows SOLD after the sale', async () => {
     const ws = await open('spectator', '/spectator/7', liveState({ phase: 'closed', player, sold_pending: true }))
     const sold = liveState({

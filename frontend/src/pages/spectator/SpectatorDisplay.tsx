@@ -2,6 +2,8 @@ import { useParams } from 'react-router-dom'
 
 import type { LiveState } from '../../api/realtime'
 import { RoleShell } from '../../components/RoleShell'
+import { PlayersButton } from '../../components/players/PlayersDrawer'
+import { SquadsButton } from '../../components/squad/Squads'
 import { SoundToggle } from '../../components/live/SoundToggle'
 import { useAuctionSounds } from '../../hooks/useAuctionSounds'
 import { themeOf, themeStyle } from '../../themes/themes'
@@ -44,7 +46,19 @@ export function SpectatorDisplay() {
   const socket = useLiveAuction(auctionId)
   const theme = socket.live?.theme
   return (
-    <RoleShell title="Live auction" {...SHELL} backdrop={0.3} style={themeStyle(theme, 'broadcast')} theme={themeOf(theme).id}>
+    <RoleShell
+      title="Live auction"
+      {...SHELL}
+      backdrop={0.3}
+      style={themeStyle(theme, 'broadcast')}
+      theme={themeOf(theme).id}
+      actions={
+        <>
+          <SquadsButton live={socket.live} skin="broadcast" />
+          <PlayersButton auctionId={auctionId} skin="broadcast" />
+        </>
+      }
+    >
       <LiveGate socket={socket} skin="broadcast" backTo="/spectator">
         {(live) => <Broadcast live={live} socket={socket} />}
       </LiveGate>

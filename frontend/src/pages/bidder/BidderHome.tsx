@@ -11,6 +11,7 @@ import { useOutbid } from './desk/useOutbid'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { RoleShell } from '../../components/RoleShell'
 import { PlayersButton } from '../../components/players/PlayersDrawer'
+import { SquadsButton } from '../../components/squad/Squads'
 import { SoundToggle } from '../../components/live/SoundToggle'
 import { useAuctionSounds } from '../../hooks/useAuctionSounds'
 import { themeOf, themeStyle } from '../../themes/themes'
@@ -80,7 +81,12 @@ export function BidderLive() {
       {...SHELL}
       style={themeStyle(theme, 'bidder')}
       theme={themeOf(theme).id}
-      actions={<PlayersButton auctionId={auctionId} skin="bidder" />}
+      actions={
+        <>
+          <SquadsButton live={socket.live} skin="bidder" />
+          <PlayersButton auctionId={auctionId} skin="bidder" />
+        </>
+      }
     >
       <LiveGate socket={socket} skin="bidder" backTo="/bidder">
         {(live) => <BidderScreen live={live} socket={socket} />}

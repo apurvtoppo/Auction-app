@@ -33,8 +33,8 @@ def _players(db: Session = Depends(get_db)) -> PlayerService:
 @router.get(
     "/auctions/{auction_id}/players",
     response_model=PlayerList,
-    dependencies=[Depends(require_role(Role.ADMIN, Role.AUCTIONEER, Role.BIDDER))],
+    dependencies=[Depends(require_role(Role.ADMIN, Role.AUCTIONEER, Role.BIDDER, Role.SPECTATOR))],
 )
 def lobby_players(auction_id: int, svc: PlayerService = Depends(_players)) -> PlayerList:
-    """Every player with their status and buying team. Only the admin can change them."""
+    """Every player with their status and buying team, for every role. Only the admin edits."""
     return svc.player_list(auction_id)

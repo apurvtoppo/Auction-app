@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { CONTROL_ACTIONS, type LiveState } from '../../api/realtime'
 import { RoleShell } from '../../components/RoleShell'
 import { PlayersButton } from '../../components/players/PlayersDrawer'
+import { SquadsButton } from '../../components/squad/Squads'
 import { SoundToggle } from '../../components/live/SoundToggle'
 import { useAuctionSounds } from '../../hooks/useAuctionSounds'
 import { themeOf, themeStyle } from '../../themes/themes'
@@ -53,7 +54,12 @@ export function AuctioneerStage() {
       backdrop={0.3}
       style={themeStyle(theme, 'stage')}
       theme={themeOf(theme).id}
-      actions={<PlayersButton auctionId={auctionId} skin="stage" />}
+      actions={
+        <>
+          <SquadsButton live={socket.live} skin="stage" />
+          <PlayersButton auctionId={auctionId} skin="stage" />
+        </>
+      }
     >
       <LiveGate socket={socket} skin="stage" backTo="/auctioneer">
         {(live) => <Stage live={live} socket={socket} />}
