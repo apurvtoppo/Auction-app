@@ -6,6 +6,9 @@ import { errorText } from '../../api/errors'
 import { removeMyTeamLogo, setMyTeamLogo } from '../../api/images'
 import type { LiveState } from '../../api/realtime'
 import { myTeams, renameMyTeam, type Team } from '../../api/setup'
+import { BidderDesk } from './desk/BidderDesk'
+import { useOutbid } from './desk/useOutbid'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { RoleShell } from '../../components/RoleShell'
 import { PlayersButton } from '../../components/players/PlayersDrawer'
 import { SoundToggle } from '../../components/live/SoundToggle'
@@ -105,6 +108,22 @@ function BidderScreen({ live, socket }: { live: LiveState; socket: LiveAuction }
   const outbid = useOutbid(live, team?.id ?? null)
   const leading = team !== null && live.high_bid?.team_id === team.id
   const sound = useAuctionSounds(live, seconds, clock.call)
+  const wide = useMediaQuery('(min-width: 1280px)')
+
+  if (wide && team) {
+    return (
+      <BidderDesk
+        live={live}
+        socket={socket}
+        team={team}
+        clock={clock}
+        outbid={outbid}
+        outcome={outcome}
+        sound={sound}
+        teamCard={<MyTeamCard team={team} live={live} maxBid={socket.eligibility?.max_bid ?? null} />}
+      />
+    )
+  }
 
   return (
     <div className="mx-auto max-w-md space-y-4 pb-40">
@@ -189,23 +208,6 @@ function BidderScreen({ live, socket }: { live: LiveState; socket: LiveAuction }
       {team && <BidBar live={live} socket={socket} outbid={outbid} />}
     </div>
   )
-}
-
-/** True right after another team beat this team's bid, until this team bids again. */
-function useOutbid(live: LiveState, teamId: number | null): boolean {
-  const playerId = live.player?.id ?? null
-  const leader = live.high_bid?.team_id ?? null
-  const [seen, setSeen] = useState({ playerId, leader })
-  const [outbid, setOutbid] = useState(false)
-
-  // Adjust state while rendering when the leader or the player changes (no effect needed).
-  if (seen.playerId !== playerId || seen.leader !== leader) {
-    const samePlayer = seen.playerId === playerId
-    setSeen({ playerId, leader })
-    if (!samePlayer || leader === teamId) setOutbid(false)
-    else if (teamId !== null && seen.leader === teamId && leader !== null) setOutbid(true)
-  }
-  return outbid
 }
 
 /** The one big Bid +X button, pinned to the bottom of the phone screen. */

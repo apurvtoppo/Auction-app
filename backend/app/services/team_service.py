@@ -17,6 +17,7 @@ from app.repositories.auction_repository import AuctionRepository, LotRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.auction import TeamCreate, TeamOut, TeamPlayerOut, TeamUpdate
 from app.services.errors import ConflictError, NotFoundError, ServiceError
+from app.services.formation import DEFAULT_FORMATION, FORMATIONS
 from app.services.squad_rules import squad_block_reason
 
 
@@ -67,11 +68,13 @@ class TeamService:
                     points_left=team.points_budget - spent,
                     owner_user_id=team.owner_user_id,
                     owner_name=owners.get(team.owner_user_id) if team.owner_user_id else None,
+                    formation=team.formation or DEFAULT_FORMATION,
                     players=[
                         TeamPlayerOut(
                             id=p.id,
                             name=p.name,
                             tier=p.tier,
+                            category=p.category,
                             points=p.sold_points or 0,
                             is_captain=p.is_captain,
                         )
@@ -121,6 +124,16 @@ class TeamService:
         self._require_not_completed(auction)
         changes = self._clean(auction, {"name": name}, team=team)
         return self.views([self.teams.update(team, changes)])[0]
+
+    def set_own_formation(self, user: User, team_id: int, formation: str) -> TeamOut:
+        """A bidder picks their team's formation for the squad pitch. It is a guide only."""
+        team = self.teams.get(team_id)
+        if team is None or team.owner_user_id != user.id:
+            raise NotFoundError("You don't own that team.")
+        self._require_not_completed(self._auction(team.auction_id))
+        if formation not in FORMATIONS:
+            raise ServiceError(f"Pick one of these formations: {', '.join(FORMATIONS)}.")
+        return self.views([self.teams.update(team, {"formation": formation})])[0]
 
     def assign_captain(self, auction_id: int, player_id: int, team_id: int | None) -> Lot:
         """Put a captain in a team at 0 points, or take them out (`team_id=None`). Draft only."""

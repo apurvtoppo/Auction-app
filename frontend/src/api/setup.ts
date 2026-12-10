@@ -45,6 +45,8 @@ export interface TeamPlayer {
   id: number
   name: string
   tier: string
+  /** The player's position or category, e.g. Goalkeeper. */
+  category?: string
   points: number
   is_captain: boolean
 }
@@ -61,6 +63,8 @@ export interface Team {
   points_left: number
   owner_user_id: number | null
   owner_name: string | null
+  /** The bidder's chosen formation for the squad pitch, e.g. 4-3-3 (a guide, not a rule). */
+  formation?: string
   players: TeamPlayer[]
 }
 
@@ -127,6 +131,20 @@ export function assignCaptain(auctionId: number, playerId: number, teamId: numbe
 
 export function myTeams(): Promise<Team[]> {
   return apiFetch<Team[]>('/me/teams')
+}
+
+/** The formations a bidder can pick for their squad pitch (mirrors services/formation.py). */
+export const FORMATIONS: Record<string, Record<'GK' | 'DEF' | 'MID' | 'FWD', number>> = {
+  '4-3-3': { GK: 1, DEF: 4, MID: 3, FWD: 3 },
+  '4-4-2': { GK: 1, DEF: 4, MID: 4, FWD: 2 },
+  '4-2-3-1': { GK: 1, DEF: 4, MID: 5, FWD: 1 },
+  '3-5-2': { GK: 1, DEF: 3, MID: 5, FWD: 2 },
+  '3-4-3': { GK: 1, DEF: 3, MID: 4, FWD: 3 },
+  '5-3-2': { GK: 1, DEF: 5, MID: 3, FWD: 2 },
+}
+
+export function setMyTeamFormation(teamId: number, formation: string): Promise<Team> {
+  return apiFetch<Team>(`/me/teams/${teamId}/formation`, { method: 'PUT', body: json({ formation }) })
 }
 
 export function renameMyTeam(teamId: number, name: string): Promise<Team> {

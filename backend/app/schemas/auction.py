@@ -100,10 +100,17 @@ class TeamRename(BaseModel):
     name: str = Field(min_length=1, max_length=80)
 
 
+class TeamFormation(BaseModel):
+    """A bidder picking their team's formation (a guide for the squad pitch, not a rule)."""
+
+    formation: str = Field(min_length=3, max_length=10)
+
+
 class TeamPlayerOut(BaseModel):
     id: int
     name: str
     tier: str
+    category: str = ""
     points: int
     is_captain: bool
 
@@ -119,6 +126,7 @@ class TeamOut(BaseModel):
     points_left: int
     owner_user_id: int | None
     owner_name: str | None
+    formation: str = "4-3-3"
     players: list[TeamPlayerOut]
 
 

@@ -53,7 +53,7 @@ const player = (over: Partial<AuctionResults['teams'][number]['players'][number]
   id: 1,
   position: 1,
   name: 'Asha',
-  category: 'Batter',
+  category: 'Forward',
   tier: 'A',
   base_points: 100,
   outcome: 'sold' as const,
@@ -121,7 +121,7 @@ describe('results page', () => {
     renderApp('/admin/results/7')
     const lions = await screen.findByRole('region', { name: 'Lions' })
     const rows = within(lions).getAllByRole('row').map((r) => r.textContent)
-    expect(rows).toEqual(expect.arrayContaining(['CapBatterBCaptain · 0', 'AshaBatterA340']))
+    expect(rows).toEqual(expect.arrayContaining(['CapForwardBCaptain · 0', 'AshaForwardA340']))
     expect(within(lions).getByText('660')).toBeInTheDocument()
     const tigers = screen.getByRole('region', { name: 'Tigers' })
     expect(within(tigers).getByRole('note')).toHaveTextContent('Below the minimum squad: 2 more players needed for 2.')

@@ -28,12 +28,22 @@ from app.repositories.auction_repository import (
     TeamRepository,
 )
 from app.schemas.auction import PlayerOut, TeamOut
-from app.schemas.live import BidEligibility, BidOut, BotsState, HighBid, LiveState, TimerState
+from app.schemas.live import (
+    BidEligibility,
+    BidOut,
+    BotsState,
+    HighBid,
+    LiveState,
+    TeamBidView,
+    TimerState,
+)
 from app.services import auction_timer
 from app.services.bidding_service import OPEN_PHASES, BiddingService, next_amount
 from app.services.bot_service import BotBidder
 from app.services.clock import Clock
 from app.services.errors import ConflictError, NotFoundError, ServiceError
+from app.services.formation import position_of
+from app.services.player_order import flat_order
 from app.services.player_order_service import next_player
 from app.services.ticker import TickerKind, TickerLog
 
@@ -412,6 +422,10 @@ class LiveAuctionService:
             ),
             teams=teams,
             ticker=self.ticker.recent(auction.id),
+            upcoming=[PlayerOut.model_validate(p) for p in self._upcoming(auction, players)],
+            lowest_base_to_come=self.bidding.lowest_base_to_come(auction),
+            to_come_by_position=self._to_come_by_position(players),
+            rivals=self._rivals(auction) if lot else [],
         )
 
     # ----- helpers -----
@@ -459,6 +473,48 @@ class LiveAuctionService:
         auction.current_lot_id = None
         auction.phase = AuctionPhase.IDLE
         auction_timer.clear(auction)
+
+    UPCOMING_COUNT = 5
+
+    def _upcoming(self, auction: Auction, players: list[Lot]) -> list[Lot]:
+        """The next players in the first-round order. Empty in the unsold round."""
+        if auction.unsold_round:
+            return []
+        pending = [p for p in players if self._first_round_pending(p)]
+        order = flat_order(
+            pending,
+            auction.order_group_by,
+            auction.order_groups or [],
+            auction.order_within,
+            auction.order_seed,
+        )
+        return order[: self.UPCOMING_COUNT]
+
+    @staticmethod
+    def _to_come_by_position(players: list[Lot]) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for p in players:
+            if p.is_captain or p.status not in (LotStatus.AVAILABLE, LotStatus.UNSOLD):
+                continue
+            code = position_of(p.category)
+            if code:
+                counts[code] = counts.get(code, 0) + 1
+        return counts
+
+    def _rivals(self, auction: Auction) -> list[TeamBidView]:
+        """For every team: could it make the next bid, and its max bid (SPEC 4.1)."""
+        views = []
+        for team in self.teams.list_for_auction(auction.id):
+            amount, limit, reason = self.bidding.team_eligibility(auction, team)
+            views.append(
+                TeamBidView(
+                    team_id=team.id,
+                    can_bid=reason is None and amount is not None,
+                    max_bid=max(0, limit),
+                    reason=reason,
+                )
+            )
+        return views
 
     @staticmethod
     def _first_round_pending(lot: Lot) -> bool:
