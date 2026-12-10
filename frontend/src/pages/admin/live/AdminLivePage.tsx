@@ -11,6 +11,8 @@ import { BidFeed } from '../../../components/live/BidFeed'
 import { BiddingSettingsForm } from '../../../components/live/BiddingSettingsForm'
 import { PlayerOrderCard } from '../../../components/live/PlayerOrderCard'
 import { ChatPanel } from '../../../components/live/ChatPanel'
+import { ClockBar, GoingCallBanner } from '../../../components/live/GoingCall'
+import { LiveTicker } from '../../../components/live/LiveTicker'
 import { canEnd, canPickUnsold, canShowNext, stageControls } from '../../../components/live/controls'
 import { ConnectionPill, LiveGate } from '../../../components/live/LiveGate'
 import { PlayerFacts } from '../../../components/live/PlayerFacts'
@@ -20,7 +22,7 @@ import {
   parseAuctionId,
   phaseInfo,
   points,
-  useCountdown,
+  useAuctionClock,
   useLiveAuction,
   type LiveAuction,
   type PhaseTone,
@@ -55,8 +57,9 @@ const TONE: Record<PhaseTone, string> = {
 }
 
 function Monitor({ live, socket }: { live: LiveState; socket: LiveAuction }) {
-  const phase = phaseInfo(live)
-  const seconds = useCountdown(socket)
+  const clock = useAuctionClock(live, socket)
+  const seconds = clock.seconds
+  const phase = phaseInfo(live, clock.call)
   const sold = live.teams.reduce((n, t) => n + t.players.filter((p) => !p.is_captain).length, 0)
 
   return (
@@ -77,11 +80,12 @@ function Monitor({ live, socket }: { live: LiveState; socket: LiveAuction }) {
         <Stat label="Sold" value={String(sold)} />
         <Stat label="Unsold pool" value={String(live.unsold_pool.length)} />
         <Stat label={live.round === 'unsold' ? 'Round' : 'Still to come'} value={live.round === 'unsold' ? 'Unsold' : String(live.players_left)} />
-        <Stat label="Increment · timer" value={`+${live.increment} · ${live.timer_enabled ? `${live.timer_seconds}s` : 'off'}`} />
+        <Stat label="Increment · timer" value={`+${live.increment} · ${live.timer_seconds}s`} />
       </dl>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-5">
+          <GoingCallBanner live={live} clock={clock} size="md" />
           <section aria-label="Player on stage" className={card}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex min-w-0 items-center gap-4">
@@ -98,6 +102,7 @@ function Monitor({ live, socket }: { live: LiveState; socket: LiveAuction }) {
                     {points(live.high_bid?.amount ?? live.player.base_points)}
                   </p>
                   {seconds !== null && <p className="text-sm font-semibold tabular-nums text-slate-700">{seconds}s left</p>}
+                  <ClockBar clock={clock} className="mt-1 w-40" trackClass="bg-slate-100" />
                 </div>
               )}
             </div>
@@ -109,6 +114,7 @@ function Monitor({ live, socket }: { live: LiveState; socket: LiveAuction }) {
                   labelClass="text-xs text-slate-500"
                   valueClass="text-sm font-semibold text-slate-900"
                   columns="grid-cols-2"
+                  skin="panel"
                 />
                 <BidFeed bids={live.bids} teams={live.teams} rowClass="bg-slate-50 text-slate-900 text-sm" mutedClass="text-sm text-slate-500" limit={6} />
               </div>
@@ -118,7 +124,7 @@ function Monitor({ live, socket }: { live: LiveState; socket: LiveAuction }) {
           <AdminControls live={live} socket={socket} />
           <BotsCard live={live} />
           <BiddingSettingsForm
-            key={`${live.increment}-${live.timer_enabled}-${live.timer_seconds}-${live.late_bid_reset_seconds}`}
+            key={`${live.increment}-${live.timer_seconds}`}
             live={live}
             skin="panel"
           />
@@ -126,7 +132,10 @@ function Monitor({ live, socket }: { live: LiveState; socket: LiveAuction }) {
             <PlayerOrderCard auctionId={live.auction_id} skin="panel" refreshKey={`${live.players_left}-${live.player?.id ?? 0}`} />
           )}
         </div>
-        <ChatPanel socket={socket} skin="panel" heightClass="h-80 lg:h-[28rem]" />
+        <div className="min-w-0 space-y-5">
+          <LiveTicker items={live.ticker} skin="panel" />
+          <ChatPanel socket={socket} skin="panel" heightClass="h-80 lg:h-[24rem]" />
+        </div>
       </div>
 
       <TeamsTable live={live} />

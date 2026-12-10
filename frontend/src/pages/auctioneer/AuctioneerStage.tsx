@@ -11,6 +11,8 @@ import { AuctionLobby } from '../../components/live/AuctionLobby'
 import { BidFeed } from '../../components/live/BidFeed'
 import { BiddingSettingsForm } from '../../components/live/BiddingSettingsForm'
 import { ChatPanel } from '../../components/live/ChatPanel'
+import { ClockBar, GoingCallBanner } from '../../components/live/GoingCall'
+import { LiveTicker } from '../../components/live/LiveTicker'
 import { PlayerOrderCard } from '../../components/live/PlayerOrderCard'
 import { canEnd, canPickUnsold, canShowNext, stageControls } from '../../components/live/controls'
 import { ConnectionPill, LiveGate } from '../../components/live/LiveGate'
@@ -21,7 +23,7 @@ import {
   parseAuctionId,
   phaseInfo,
   points,
-  useCountdown,
+  useAuctionClock,
   useLastOutcome,
   useLiveAuction,
   type LiveAuction,
@@ -71,11 +73,12 @@ const TONE_CLASS: Record<PhaseTone, string> = {
 }
 
 function Stage({ live, socket }: { live: LiveState; socket: LiveAuction }) {
-  const phase = phaseInfo(live)
-  const seconds = useCountdown(socket)
+  const clock = useAuctionClock(live, socket)
+  const seconds = clock.seconds
+  const phase = phaseInfo(live, clock.call)
   const outcome = useLastOutcome(live)
   const highTeam = live.high_bid ? live.teams.find((t) => t.id === live.high_bid?.team_id) : undefined
-  const sound = useAuctionSounds(live, seconds)
+  const sound = useAuctionSounds(live, seconds, clock.call)
 
   return (
     <div className="mx-auto grid max-w-[1800px] gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
@@ -92,6 +95,8 @@ function Stage({ live, socket }: { live: LiveState; socket: LiveAuction }) {
             {phase.label}
           </span>
         </div>
+
+        <GoingCallBanner live={live} clock={clock} />
 
         {/* The player on stage */}
         <section aria-label="Player on stage" className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-black p-6 sm:p-10">
@@ -113,14 +118,19 @@ function Stage({ live, socket }: { live: LiveState; socket: LiveAuction }) {
                     chipClass="rounded-full bg-zinc-800 px-3 py-1 text-base font-semibold text-zinc-100"
                     labelClass="text-xs uppercase tracking-wider text-zinc-400"
                     valueClass="text-lg font-semibold text-zinc-100"
+                    skin="stage"
+                    detailsClass="rounded-full border border-amber-400/60 px-3 py-1 text-base font-semibold text-amber-300 hover:bg-amber-400/10"
                   />
                 </div>
               </div>
               <div className="flex flex-col items-start gap-4 lg:items-end lg:text-right">
                 {seconds !== null && (
-                  <div aria-label="Time left" className={`font-display text-7xl font-extrabold tabular-nums ${seconds <= 5 ? 'text-rose-400' : 'text-zinc-50'}`}>
-                    {seconds}
-                    <span className="text-2xl text-zinc-400">s</span>
+                  <div className="w-48">
+                    <div aria-label="Time left" className={`font-display text-7xl font-extrabold tabular-nums ${seconds <= 6 ? 'text-rose-400' : 'text-zinc-50'}`}>
+                      {seconds}
+                      <span className="text-2xl text-zinc-400">s</span>
+                    </div>
+                    <ClockBar clock={clock} className="mt-2" trackClass="bg-zinc-800" />
                   </div>
                 )}
                 <div>
@@ -154,7 +164,7 @@ function Stage({ live, socket }: { live: LiveState; socket: LiveAuction }) {
 
         <ControlDeck live={live} socket={socket} />
         <BiddingSettingsForm
-          key={`${live.increment}-${live.timer_enabled}-${live.timer_seconds}-${live.late_bid_reset_seconds}`}
+          key={`${live.increment}-${live.timer_seconds}`}
           live={live}
           skin="stage"
         />
@@ -171,6 +181,7 @@ function Stage({ live, socket }: { live: LiveState; socket: LiveAuction }) {
           </div>
         </section>
         <TeamPanel teams={live.teams} maxPlayers={live.max_players} skin="stage" highlightTeamId={live.high_bid?.team_id} />
+        <LiveTicker items={live.ticker} skin="stage" />
         <ChatPanel socket={socket} skin="stage" heightClass="h-56" />
       </aside>
     </div>
@@ -180,13 +191,12 @@ function Stage({ live, socket }: { live: LiveState; socket: LiveAuction }) {
 const BIG = 'rounded-2xl px-5 py-5 text-xl font-extrabold font-display transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-amber-300'
 const DECK_STYLE: Record<string, string> = {
   start_bid: 'bg-emerald-500 text-emerald-950 hover:bg-emerald-400',
-  going: 'bg-amber-400 text-amber-950 hover:bg-amber-300',
   sell: 'bg-rose-500 text-white hover:bg-rose-400',
   mark_unsold: 'bg-zinc-200 text-zinc-900 hover:bg-white',
   undo_last_bid: 'border-2 border-zinc-600 text-zinc-100 hover:bg-zinc-800',
 }
 
-/** Start bid, Going 1/2/3 (one click each), Sell player, Unsold, Undo, plus Pause and End. */
+/** Start bid, Sell player, Unsold, Undo (Sell and Unsold work at any time), plus Pause and End. */
 function ControlDeck({ live, socket }: { live: LiveState; socket: LiveAuction }) {
   const [confirmEnd, setConfirmEnd] = useState(false)
   const busy = socket.busy !== null || socket.status !== 'open'
@@ -194,7 +204,7 @@ function ControlDeck({ live, socket }: { live: LiveState; socket: LiveAuction })
 
   return (
     <section aria-label="Auction controls" className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stageControls(live).map((c) => (
           <button
             key={c.action}

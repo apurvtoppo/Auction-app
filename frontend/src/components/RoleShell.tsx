@@ -1,3 +1,4 @@
+import { APP_NAME, APP_SHORT_NAME } from '../brand'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -35,7 +36,14 @@ export function RoleShell({
     <div className={`relative isolate min-h-screen ${className}`} style={style} data-theme={theme}>
       <Backdrop strength={backdrop} />
       <header className={`flex items-center justify-between gap-3 px-4 py-3 sm:px-6 ${barClassName}`}>
-        <h1 className="font-display text-lg font-extrabold tracking-tight">{title}</h1>
+        <div className="min-w-0">
+          <p className="truncate text-[0.7rem] font-semibold uppercase tracking-[0.2em] opacity-75">
+            <span aria-hidden>⚽ </span>
+            <span className="sm:hidden">{APP_SHORT_NAME}</span>
+            <span className="hidden sm:inline">{APP_NAME}</span>
+          </p>
+          <h1 className="truncate font-display text-lg font-extrabold leading-tight tracking-tight">{title}</h1>
+        </div>
         <div className="flex items-center gap-3 text-sm">
           {actions}
           <span className="hidden opacity-80 sm:inline">{user?.display_name}</span>

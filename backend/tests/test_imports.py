@@ -100,8 +100,10 @@ def test_template_requires_admin(client: TestClient) -> None:
 
 def test_good_xlsx_preview_validate_confirm(client, headers, auction_id, db: Session) -> None:
     rows = [["Name", "Category", "Tier", "Base Points", "Captain", "Country"]]
-    rows += [[f"Player {i}", "Batter", "abc"[i % 3].upper(), 50 + i, "No", "IN"] for i in range(25)]
-    rows.append(["Skipper", "Bowler", "a", None, "yes", "UK"])  # captain, blank base, tier case
+    rows += [
+        [f"Player {i}", "Forward", "abc"[i % 3].upper(), 50 + i, "No", "IN"] for i in range(25)
+    ]
+    rows.append(["Skipper", "Defender", "a", None, "yes", "UK"])  # captain, blank base, tier case
     res = upload(client, headers, auction_id, "players.xlsx", xlsx_bytes(rows))
     assert res.status_code == 200, res.text
     preview = res.json()
@@ -133,7 +135,7 @@ def test_good_xlsx_preview_validate_confirm(client, headers, auction_id, db: Ses
 
 
 def test_good_csv_with_extras_choice(client, headers, auction_id) -> None:
-    csv = "Player,Role,Grade,Price,Capt,Team,Notes\nAsha,Batter,B,100,n,Red,fast\n"
+    csv = "Player,Role,Grade,Price,Capt,Team,Notes\nAsha,Forward,B,100,n,Red,fast\n"
     preview = upload(client, headers, auction_id, "list.csv", csv.encode()).json()
     assert preview["suggested_mapping"] == {
         "name": "Player",
@@ -153,13 +155,13 @@ def test_good_csv_with_extras_choice(client, headers, auction_id) -> None:
 MESSY_CSV = (
     "\n"  # blank line before the header
     "Name ; Category ; Tier ; Base Points ; Captain\n"
-    "Ravi;Batter;A;1,000;no\n"
-    ";Bowler;B;50;no\n"  # missing name
-    "Sam;Bowler;B;abc;no\n"  # non-numeric
-    "Tom;Bowler;B;-20;no\n"  # negative
-    "Uma;Bowler;B;12.5;no\n"  # not whole
-    "Vik;Bowler;Z;40;no\n"  # unknown tier
-    "  ravi ;Batter;A;90;no\n"  # duplicate of Ravi (case and spaces)
+    "Ravi;Forward;A;1,000;no\n"
+    ";Defender;B;50;no\n"  # missing name
+    "Sam;Defender;B;abc;no\n"  # non-numeric
+    "Tom;Defender;B;-20;no\n"  # negative
+    "Uma;Defender;B;12.5;no\n"  # not whole
+    "Vik;Defender;Z;40;no\n"  # unknown tier
+    "  ravi ;Forward;A;90;no\n"  # duplicate of Ravi (case and spaces)
     "Wen;Keeper;C;;no\n"  # missing base points
     "Xia;Keeper;C;30;maybe\n"  # bad captain value
     ";;;;\n"  # empty row is ignored

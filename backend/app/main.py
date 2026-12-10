@@ -47,7 +47,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     """Build the app: routers, CORS and error handlers."""
-    app = FastAPI(title="Mock Auction API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Cognizant Football League Auction API", version="0.1.0", lifespan=lifespan)
     runtime = AuctionRuntime(default_session_scope)
     app.state.runtime = runtime
     # Read the clock through the runtime, so tests that swap the clock affect both.

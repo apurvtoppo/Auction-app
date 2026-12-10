@@ -1,4 +1,4 @@
-# CLAUDE.md: Mock Auction App
+# CLAUDE.md: Cognizant Football League Auction
 
 Read `SPEC.md` first. It is the source of truth for product behaviour.
 

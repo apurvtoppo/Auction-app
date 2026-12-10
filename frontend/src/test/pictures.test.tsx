@@ -138,7 +138,7 @@ describe('player photos', () => {
       latestSocket().open()
       latestSocket().receive(sync(liveState({ phase: 'bidding', player: withPhoto }), { user_id: 4, roles: ['spectator'] }))
     })
-    expect(screen.getByRole('img', { name: 'Photo of Virat Example' })).toHaveAttribute('src', '/api/v1/images/8')
+    expect(screen.getByRole('img', { name: 'Photo of Rafa Example' })).toHaveAttribute('src', '/api/v1/images/8')
   })
 })
 

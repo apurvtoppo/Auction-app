@@ -12,6 +12,8 @@ import { SoundToggle } from '../../components/live/SoundToggle'
 import { useAuctionSounds } from '../../hooks/useAuctionSounds'
 import { themeOf, themeStyle } from '../../themes/themes'
 import { ChatPanel } from '../../components/live/ChatPanel'
+import { ClockBar, GoingCallBanner } from '../../components/live/GoingCall'
+import { LiveTicker } from '../../components/live/LiveTicker'
 import { ConnectionPill, LiveGate } from '../../components/live/LiveGate'
 import { PlayerFacts } from '../../components/live/PlayerFacts'
 import { PictureField } from '../../components/PictureField'
@@ -21,7 +23,7 @@ import {
   parseAuctionId,
   phaseInfo,
   points,
-  useCountdown,
+  useAuctionClock,
   useLastOutcome,
   useLiveAuction,
   useMyTeam,
@@ -96,18 +98,21 @@ const TONE: Record<PhaseTone, string> = {
 
 function BidderScreen({ live, socket }: { live: LiveState; socket: LiveAuction }) {
   const team = useMyTeam(live, socket.me?.user_id)
-  const phase = phaseInfo(live)
-  const seconds = useCountdown(socket)
+  const clock = useAuctionClock(live, socket)
+  const seconds = clock.seconds
+  const phase = phaseInfo(live, clock.call)
   const outcome = useLastOutcome(live)
   const outbid = useOutbid(live, team?.id ?? null)
   const leading = team !== null && live.high_bid?.team_id === team.id
-  const sound = useAuctionSounds(live, seconds)
+  const sound = useAuctionSounds(live, seconds, clock.call)
 
   return (
     <div className="mx-auto max-w-md space-y-4 pb-40">
       {team ? <MyTeamCard team={team} live={live} maxBid={socket.eligibility?.max_bid ?? null} /> : (
         <p className="rounded-2xl bg-white p-4 shadow-sm">You don't have a team in this auction, so you can watch but not bid.</p>
       )}
+
+      <GoingCallBanner live={live} clock={clock} size="md" />
 
       <section aria-label="Player on stage" className="overflow-hidden rounded-3xl bg-white shadow-sm">
         <div className="flex items-center justify-between gap-2 px-5 pt-4">
@@ -132,6 +137,8 @@ function BidderScreen({ live, socket }: { live: LiveState; socket: LiveAuction }
                 labelClass="text-xs uppercase tracking-wide text-emerald-700"
                 valueClass="font-semibold text-emerald-950"
                 columns="grid-cols-2"
+                skin="bidder"
+                detailsClass="rounded-full border border-emerald-300 px-2.5 py-0.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
               />
             </div>
             <div className="mt-5 flex items-end justify-between gap-3 rounded-2xl bg-emerald-950 px-4 py-3 text-white">
@@ -143,11 +150,12 @@ function BidderScreen({ live, socket }: { live: LiveState; socket: LiveAuction }
                 </p>
               </div>
               {seconds !== null && (
-                <p aria-label="Time left" className={`font-display text-5xl font-extrabold tabular-nums ${seconds <= 5 ? 'text-rose-300' : ''}`}>
+                <p aria-label="Time left" className={`font-display text-5xl font-extrabold tabular-nums ${seconds <= 6 ? 'text-rose-300' : ''}`}>
                   {seconds}s
                 </p>
               )}
             </div>
+            <ClockBar clock={clock} className="mt-2" trackClass="bg-emerald-100" />
           </div>
         ) : (
           <div className="p-5 pt-3">
@@ -175,6 +183,7 @@ function BidderScreen({ live, socket }: { live: LiveState; socket: LiveAuction }
           <TeamPanel teams={live.teams} maxPlayers={live.max_players} skin="bidder" highlightTeamId={team?.id} title="Points and squads" />
         </div>
       </details>
+      <LiveTicker items={live.ticker} skin="bidder" />
       <ChatPanel socket={socket} skin="bidder" heightClass="h-48" />
 
       {team && <BidBar live={live} socket={socket} outbid={outbid} />}

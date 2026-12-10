@@ -25,7 +25,7 @@ class EventType(StrEnum):
     LOT_STARTED = "lot_started"
     BID_PLACED = "bid_placed"
     BID_UNDONE = "bid_undone"
-    GOING = "going"
+    GOING = "going"  # the clock reached a Going call in its last seconds
     BIDDING_CLOSED = "bidding_closed"
     LOT_SOLD = "lot_sold"
     LOT_UNSOLD = "lot_unsold"
@@ -73,7 +73,6 @@ class ControlAction(StrEnum):
     START_AUCTION = "start_auction"
     SHOW_PLAYER = "show_player"
     START_BID = "start_bid"
-    GOING = "going"
     SELL = "sell"
     UNSOLD = "mark_unsold"
     UNDO_BID = "undo_last_bid"

@@ -5,19 +5,19 @@ A short walk through the acceptance criteria in `SPEC.md` section 10. Allow abou
 ## 0. Set up (5 min)
 
 1. Start the app as in the README (backend on :8000, frontend on :5173).
-2. In `backend/`, run `python -m app.seed_demo`. It prints the logins below and creates a draft **Demo auction** with 10 players and 3 teams. Run it again with `--reset` to start the auction over.
+2. In `backend/`, run `python -m app.seed_demo`. It prints the logins below and creates a draft **Cognizant Football League Auction (demo)** with 30 football players and 3 teams. Run it again with `--reset` to start the auction over.
 3. Open five browser windows. Use a private window or a different browser for each, because a window keeps one login. Phones on the same Wi-Fi work too: open `http://<your-computer-ip>:5173`.
 
 | Window / device | Username or email | PIN | Opens |
 |---|---|---|---|
 | Laptop (admin) | `admin` | `ADMIN_PIN` in `.env` (default `1234`) | Admin control panel |
 | Laptop or projector | `auctioneer` | `2222` | Auctioneer stage |
-| Phone 1 | `bidder1` | `3331` | Mumbai Mavericks 🦈 |
-| Phone 2 | `bidder2` | `3332` | Delhi Dynamos 🔥 |
-| Phone 3 | `bidder3` | `3333` | Chennai Chargers ⚡ |
+| Phone 1 | `bidder1` | `3331` | Mumbai Mariners FC ⚓ |
+| Phone 2 | `bidder2` | `3332` | Delhi Thunder FC ⚡ |
+| Phone 3 | `bidder3` | `3333` | Chennai Tuskers FC 🐘 |
 | Projector | `spectator` | none (leave empty) | Spectator display |
 
-Demo rules: 1,000 points per team, increment 20, 3 to 4 players per team, at most 1 tier-A, 2 tier-B and 2 tier-C player per team, timer off. Tier A players have base 200, tier B 100, tier C 50.
+Demo rules: 2,000 points per team, increment 20, 6 to 10 players per team, at most 2 tier-A, 4 tier-B and 5 tier-C players per team, a 60-second clock per player. 30 players: 6 in tier A (base 200), 12 in tier B (base 100), 12 in tier C (base 50), as goalkeepers, defenders, midfielders and forwards.
 
 ## 1. Import 100 rows, then edit a player (criterion 1)
 
@@ -31,28 +31,27 @@ Demo rules: 1,000 points per team, increment 20, 3 to 4 players per team, at mos
 
 - [ ] **Users and roles** → create `meera` / PIN `5555` with **Admin + Spectator**. Log in as her: she's asked which view to open.
 - [ ] Try to give a user **Auctioneer + Bidder**: it's refused with "A user cannot be both Auctioneer and Bidder."
-- [ ] Open **Demo auction**: 3 teams with 1,000 points, each with a bidder, squad 3 to 4, tier limits A1 / B2 / C2, and "Ready to start".
+- [ ] Open the demo auction: 3 teams with 2,000 points, each with a bidder, squad 6 to 10, tier limits A2 / B4 / C5, and "Ready to start".
 
-## 3. Full auction, timer off then on (criteria 3 and 5)
+## 3. Full auction with the 60-second clock (criteria 3 and 5)
 
-Keep every screen visible. After each step, every screen should change within about a second.
+Keep every screen visible. After each step, every screen should change within about a second. The live ticker above each chat should log every step.
 
-- [ ] Auctioneer: **Start auction** → **Show next player** (Arjun Rao). Bidders see the player, and their Bid button is disabled with "hasn't started yet".
-- [ ] **Start bid**. bidder1 bids 200, then bidder2 bids 220. bidder1 sees **"You were outbid"**, and bidder2's button is off with "You already have the highest bid".
-- [ ] Auctioneer: **Going 1**. All screens show Going 1. bidder3 bids 240: the stage goes back to open bidding.
-- [ ] **Going 1 → Going 2 → Going 3** (one click each) → every screen shows **SOLD to Chennai Chargers (pending)**. Points haven't changed yet.
-- [ ] **Sell player** → SOLD everywhere, and Chennai drops to 760 points.
-- [ ] Next player (Kabir Mehta, tier A) → **Start bid**: bidder3's button is **disabled with the tier-limit reason**. bidder1 buys him.
-- [ ] Next player (Liam Foster): bidder2 bids → Auctioneer **Undo bid** → bidder2 bids again → Going ×3 → Sell.
-- [ ] Next player (Rohan Iyer): nobody bids → **Unsold**.
-- [ ] Next player (Sam Okafor): sell him to anyone through Going 1/2/3.
-- [ ] **Turn the timer on**: in the auctioneer's *Increment and timer* box, tick **Timer on**, set 15 seconds, then **Save**. Every screen says "15 s timer".
-- [ ] Run the last 5 players with the timer. Each time: Show → Start bid → someone bids → the clock runs out → "pending" → **Sell player**. Once, press **Going 1** while the clock runs: the clock stops. Once, press **Pause**: bids are blocked and the clock freezes until **Resume**.
-- [ ] Reload one bidder's page during bidding: it comes back with the same player, price and button state.
+- [ ] Auctioneer: **Start auction** → **Show next player** (Rafael Costa). Bidders see the player, and their Bid button is disabled with "hasn't started yet". **View full details** opens a pop-up with every detail.
+- [ ] **Start bid**: the clock starts at 60. bidder1 bids 200, then bidder2 bids 220. bidder1 sees **"You were outbid"**, and bidder2's button is off with "You already have the highest bid". Each bid puts the clock back to 60.
+- [ ] Let the clock run down. At 6 seconds every screen shows **Going 1**, at 4 **Going 2**, at 2 **Going 3**. bidder3 bids 240 during Going 2: the clock goes back to 60.
+- [ ] Let it run out: every screen shows **SOLD to Chennai Tuskers FC** (pending). Points haven't changed yet.
+- [ ] **Sell player** → SOLD everywhere, and Chennai drops to 1,760 points.
+- [ ] Next player: bidder1 bids, then the auctioneer presses **Sell player** straight away with time still on the clock: it sells at once.
+- [ ] Next player: bidder2 bids → Auctioneer **Undo bid** (the clock restarts) → bidder2 bids again → Sell.
+- [ ] Next player: nobody bids → **Unsold** (Unsold also works with bids on the table; the bids are dropped).
+- [ ] Once, press **Pause**: bids are blocked and the clock freezes until **Resume**.
+- [ ] Reload one bidder's page during bidding: it comes back with the same player, price, clock and button state.
+- [ ] Admin live monitor: switch **Simulate bidders** on to run through the rest quickly.
 
 ## 4. Unsold round (criterion 4)
 
-- [ ] After the 10th player, the auctioneer sees **Open the unsold round** → press it → pick **Rohan Iyer** → he comes back at base 100 → sell him.
+- [ ] After the 30th player, the auctioneer sees **Open the unsold round** → press it → pick an unsold player → they come back at their base points → sell them.
 - [ ] **End auction** (confirm). Every screen shows that the auction is over.
 
 ## 5. Chat (criterion 6)
@@ -62,7 +61,7 @@ Keep every screen visible. After each step, every screen should change within ab
 
 ## 6. Results export (criterion 7)
 
-- [ ] Admin → **Results** → Demo auction → **Excel (.xlsx)**. It opens in Excel with three sheets: Players, Teams and Unsold. Any team under 3 players has a warning.
+- [ ] Admin → **Results** → the demo auction → **Excel (.xlsx)**. It opens in Excel with three sheets: Players, Teams and Unsold. Any team under 6 players has a warning.
 - [ ] **CSV** opens in Excel too, with no strange characters.
 
 ## 7. Screens (criterion 8)

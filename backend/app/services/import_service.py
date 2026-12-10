@@ -41,16 +41,16 @@ PREVIEW_ROWS = 20
 
 TEMPLATE_HEADERS = ["Name", "Category", "Tier", "Base Points", "Captain", "Country", "Age"]
 TEMPLATE_ROWS: list[list[Any]] = [
-    ["Aarav Sharma", "Batter", "A", 200, "Yes", "India", 27],
-    ["Ben Carter", "Bowler", "A", 180, "Yes", "England", 30],
-    ["Chen Wei", "All-rounder", "A", 150, "Yes", "Singapore", 25],
-    ["Diego Alvarez", "Batter", "B", 120, "No", "Argentina", 22],
-    ["Emma Brown", "Wicket-keeper", "B", 100, "No", "Australia", 28],
-    ["Farah Khan", "Bowler", "B", 100, "No", "Pakistan", 24],
-    ["George Mensah", "All-rounder", "C", 60, "No", "Ghana", 21],
-    ["Hana Sato", "Batter", "C", 50, "No", "Japan", 26],
-    ["Isha Patel", "Bowler", "C", 50, "No", "India", 23],
-    ["Jack O'Neill", "Wicket-keeper", "C", 40, "No", "Ireland", 29],
+    ["Aarav Sharma", "Forward", "A", 200, "Yes", "India", 27],
+    ["Ben Carter", "Goalkeeper", "A", 180, "Yes", "England", 30],
+    ["Chen Wei", "Midfielder", "A", 150, "Yes", "Singapore", 25],
+    ["Diego Alvarez", "Forward", "B", 120, "No", "Argentina", 22],
+    ["Emma Brown", "Defender", "B", 100, "No", "Australia", 28],
+    ["Farah Khan", "Midfielder", "B", 100, "No", "Pakistan", 24],
+    ["George Mensah", "Defender", "C", 60, "No", "Ghana", 21],
+    ["Hana Sato", "Forward", "C", 50, "No", "Japan", 26],
+    ["Isha Patel", "Midfielder", "C", 50, "No", "India", 23],
+    ["Jack O'Neill", "Goalkeeper", "C", 40, "No", "Ireland", 29],
 ]
 
 _ALIASES: dict[str, tuple[str, ...]] = {
@@ -94,7 +94,7 @@ def build_template() -> bytes:
     for line in (
         ["Column", "What to put"],
         ["Name", "Required. Each player's name. Duplicates are flagged."],
-        ["Category", "Optional, e.g. Batter, Bowler."],
+        ["Category", "Optional, e.g. Goalkeeper, Defender, Midfielder, Forward."],
         ["Tier", "Optional label such as A, B, C or Gold, Silver."],
         ["Base Points", "Required whole number, 0 or more. The first bid starts here."],
         ["Captain", "Yes or No. Captains are not auctioned; Base Points may be blank."],

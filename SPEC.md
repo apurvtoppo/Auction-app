@@ -1,18 +1,19 @@
-# Mock Auction App: Product Spec (v1.4)
+# Cognizant Football League Auction: Product Spec (v1.5)
 
+> v1.5 (10 Dec 2026): the app is the **Cognizant Football League Auction**, and all sample and demo data is football (30 demo players). Every player is on a **60-second clock** that restarts on each bid; the last 6 seconds show Going 1, Going 2, Going 3, then SOLD (the Going button is gone). Sell player and Unsold work at any time. A pop-up shows all of a player's details, and a live ticker sits above the chat.
 > v1.4 (29 Nov 2026): the admin edits and deletes user profiles; player photos and team logos (section 4.9); any picture format and size for photos, logos and backgrounds.
 > v1.1 (28 Nov 2026): includes Preeti's auction rules and her answers to the open questions.
 > v1.3 (29 Nov 2026): the admin or auctioneer sets the order players come up (grouped by tier or category, entry or random order).
 > v1.2 (29 Nov 2026): self-service profiles (email or Google), no PIN for spectators, admin edits and deletes auctions, player list for admin, auctioneer and bidders, football background pictures.
 
 ## 1. Goal
-A web app to run fun, live **mock auctions** (sports-style player auctions, quiz-show auctions, office games). An admin imports players from an Excel/CSV file, sets up teams, points and rules, assigns roles to users, and runs a live auction in which teams bid points in real time. Each role gets its own interface.
+A web app to run the **Cognizant Football League Auction**: a fun, live mock auction of football players. An admin imports players from an Excel/CSV file, sets up teams, points and rules, assigns roles to users, and runs a live auction in which teams bid points in real time. Each role gets its own interface.
 
 ## 2. Users and roles
 | Role | Can do | Interface |
 |---|---|---|
 | **Admin** | Create, edit and delete auctions, import and edit players and their photos, create, edit and delete users, assign roles and teams, set rules, points, timer, theme and the background picture, override anything, export results | Control-panel dashboard |
-| **Auctioneer** | Show the next player, start bidding, run "Going 1 / 2 / 3", confirm the sale with **Sell player**, mark a player unsold, undo the last bid, pick unsold players for re-bidding, set the timer and increment, see the player list | Big-screen "stage" view with large controls |
+| **Auctioneer** | Show the next player, start bidding (which starts the clock), confirm the sale with **Sell player** at any time, mark a player unsold at any time, undo the last bid, pick unsold players for re-bidding, set the timer and increment, see the player list | Big-screen "stage" view with large controls |
 | **Bidder** (team owner) | Bid for their team, rename their own team and change its logo, see their points and squad, see the player list | Mobile-first bidding view, large buttons |
 | **Spectator** | Watch the auction (view only) and use the chat. | Read-only display plus chat |
 
@@ -54,24 +55,20 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 
 ### 4.4 Flow of one player
 1. **Show player.** The Auctioneer brings up the next player. Everyone sees the player's details. Bidding is closed.
-2. **Start bid.** The Auctioneer presses **Start bid**. Bidders can now bid.
-3. **Bidding.** Bids are accepted automatically if the server's checks pass. Two bids at the same moment: the first valid one wins and the other bidder sees "You were outbid".
-4. **Going 1 → Going 2 → Going 3.** The Auctioneer presses a button that steps through Going 1, Going 2, Going 3. Each step is shown on every screen.
-   - A new bid during Going cancels the countdown and returns to open bidding.
-   - Each step (Going 1, Going 2, Going 3) needs its own click.
-5. **Sold.** After Going 3, bidding is closed and the screen shows "SOLD to <team> (pending)".
-6. **Sell player.** The Auctioneer presses **Sell player**. Only then is the player drafted to the highest bidder and the points taken from that team.
-7. If nobody bid, the Auctioneer presses **Unsold**.
-- The Auctioneer can **undo the last bid** while bidding is open or during Going.
+2. **Start bid.** The Auctioneer presses **Start bid**. Bidders can now bid and the **60-second clock** starts (section 4.5).
+3. **Bidding.** Bids are accepted automatically if the server's checks pass. Two bids at the same moment: the first valid one wins and the other bidder sees "You were outbid". **Every accepted bid restarts the clock at the full 60 seconds.**
+4. **Going 1 → Going 2 → Going 3.** In the clock's last 6 seconds, when someone has bid, every screen shows **Going 1** (6 seconds left), **Going 2** (4 seconds left) and **Going 3** (2 seconds left). Nobody clicks anything for this. A new bid restarts the clock, so the countdown starts again.
+5. **Sold.** When the clock reaches zero with a high bid, bidding closes and every screen shows "SOLD to <team>", waiting for the Auctioneer. With no bids it shows "Time is up: no bids".
+6. **Sell player.** The Auctioneer presses **Sell player**. Only then is the player drafted to the highest bidder and the points taken from that team. Reaching SOLD on the clock never moves the player by itself.
+7. **Sell player and Unsold work at any time** while a player is on stage: Sell player once somebody has bid (it closes bidding early), Unsold whether or not there are bids. Unsold drops that player's bids, so they come back later at their base points.
+- The Auctioneer can **undo the last bid** while the player is on stage. This reopens bidding with a fresh clock.
 - The Admin can do everything the Auctioneer can.
 
 ### 4.5 Timer
-- The Admin or the Auctioneer chooses **timer on** or **timer off** for the auction.
-- **Timer off (manual):** bidding ends only through Going 1/2/3 and Sell player, as in 4.4.
-- **Timer on:** the Admin or the Auctioneer sets the seconds per player. The server runs the clock. When it reaches zero, bidding closes and the Auctioneer still has to press **Sell player** (or Unsold).
-- Late bids do not add time by default. An optional setting resets the clock to N seconds when a bid lands in the last N seconds.
-- With the timer on, the Auctioneer can still use Going 1/2/3, which pauses the clock.
-- Pause freezes the timer and blocks bids until Resume.
+- Every player is on the clock. It runs for **60 seconds** by default; the Admin or the Auctioneer can change the length between players.
+- The server runs the clock. Start bid starts it, every bid restarts it at the full time, and at zero bidding closes (4.4 step 5).
+- Pause freezes the clock and blocks bids until Resume, which carries on from where it stopped.
+- Countdown sound: a knock for each Going call, and a tick for each of the last 5 seconds when nobody has bid.
 
 ### 4.6 Unsold players
 - Unsold players go to an **unsold pool**.
@@ -104,16 +101,19 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 - A **Players** section, where the admin sees every player once added or imported, and adds, edits or deletes players, including tier, base points and the captain flag. Editing is allowed while the auction is a draft, and during a live auction for players not yet up.
 - The **Auctioneer** and **Bidders** see the same player list (read-only) from their screens: name, tier, category, base points, captain flag and status (not yet up, sold to which team for how much, unsold).
 - Extra columns are stored as player attributes and shown on the player card.
-- Provide a downloadable **template file** with sample data, including tier, base points and captain columns.
+- Provide a downloadable **template file** with sample data, including tier, base points and captain columns. All sample and demo data is football (positions such as Goalkeeper, Defender, Midfielder, Forward), never cricket.
 - Re-import into the same auction offers "replace" (draft only) or "append".
 - Export results to `.xlsx`/`.csv`: players, buying team, final points, unsold list, team points left.
 
 ## 6. Screens
 **Admin:** auctions list with Edit and Delete (only a draft or completed auction can be deleted, after a confirm; it removes its players, teams, bids and chat); auction setup (points, increment, timer, squad and tier limits, theme); import wizard; players section; users and roles; background picture; teams; live monitor; results and export.
-**Auctioneer:** current player (large); status (Showing / Bidding / Going 1 / 2 / 3 / Sold-pending); timer if on; current high bid and team; bid feed. Buttons: Show next player, Start bid, Going, Sell player, Unsold, Undo bid, Pause, Unsold round, End auction.
-**Bidder:** current player card, status and timer, current price, one big **Bid +X** button (disabled with the reason shown when the team can't bid), own points and squad, rename own team.
+**Auctioneer:** current player (large); status (Showing / Bidding / Going 1 / 2 / 3 / Sold-pending); the clock; current high bid and team; bid feed. Buttons: Show next player, Start bid, Sell player, Unsold, Undo bid, Pause, Unsold round, End auction.
+**Bidder:** current player card, status and clock, current price, one big **Bid +X** button (disabled with the reason shown when the team can't bid), own points and squad, rename own team.
 **Spectator:** current player, bid ticker, all teams.
 **Everyone:**
+- **Player details pop-up**: the player on stage (and every name in the player list) has a "View full details" button that opens a pop-up with the photo, position, tier, base points, captain flag, status and every extra column, nothing cut short.
+- **Going banner**: Going 1 / 2 / 3 and SOLD are shown large on every live screen.
+- **Live ticker** just above the chat: short automatic lines on what is happening, newest first (auction started, player up next, bidding open, each bid, Going calls, SOLD, sold to a team, unsold, bid undone, pause and resume, unsold round, auction ended). It is kept in the server's memory, so a restart empties it.
 - **Team panel**: every team's points left and squad, with the points paid for each player.
 - **Chat window**: anyone in the auction can post. Spectators can chat too. The admin can delete messages and mute a user.
 
@@ -123,8 +123,8 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 - Reconnect restores the current state, including recent chat.
 
 ## 8. Fun layer
-- Themes: Classic, IPL-style, Quiz-show, Retro-arcade (colours, fonts, sounds on/off). The admin picks the theme; each viewer can mute sound on their own device.
-- Sound and animation on SOLD and during Going 1/2/3, plus countdown tension in the last 5 s when the timer is on.
+- Themes: Classic, Stadium Lights (league style), Quiz-show, Retro-arcade (colours, fonts, sounds on/off). The admin picks the theme; each viewer can mute sound on their own device.
+- Sound and animation on SOLD and during Going 1/2/3, plus countdown tension in the clock's last seconds.
 - "Simulate bidders" admin button: bots bid randomly for teams that have no connected owner, staying within points and limits, for solo testing.
 - Team colours, with an emoji or initials as the logo, or an uploaded logo picture (section 4.9).
 - **Background picture**: football-themed pictures (stadium at night, pitch from above, match ball, goal net) shown faintly behind every screen, including the login page, under the theme's colours so text stays readable. The admin picks one, uploads their own (any picture format, up to 50 MB; see section 4.9), or switches it off.
@@ -137,7 +137,7 @@ A web app to run fun, live **mock auctions** (sports-style player auctions, quiz
 ## 10. Acceptance criteria (v1 done when)
 1. The admin imports a 100-row Excel file with tiers, base points and captains, and gets a validation report, then edits a player's tier and base points.
 2. The admin creates users with several roles (including one user with two roles), and 3 teams with points, squad limits and tier limits.
-3. A full auction of 10 players runs with 3 bidder devices, 1 auctioneer and 1 spectator, all in sync, using Start bid, Going 1/2/3 and Sell player, once with the timer on and once with it off.
+3. A full auction of the 30 demo football players runs with 3 bidder devices, 1 auctioneer and 1 spectator, all in sync, using Start bid, the 60-second clock with Going 1/2/3, and Sell player.
 4. At least one unsold player is picked by the Auctioneer and re-auctioned in the unsold round.
 5. Points, squad limits, tier limits and bid rules are enforced server-side, and a Bid button is disabled when the team can't bid.
 6. Chat messages appear for every connected user within about 1 second.

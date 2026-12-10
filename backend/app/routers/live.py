@@ -116,9 +116,8 @@ async def show_player(
 for _path, _action, _summary in (
     ("/start-auction", "start_auction", "Start the auction (draft to live)"),
     ("/start-bid", "start_bid", "Start bid: open bidding for the player on stage"),
-    ("/going", "going", "Going 1, 2, 3: one step per press"),
     ("/sell", "sell", "Sell player to the highest bidder"),
-    ("/unsold", "mark_unsold", "Mark the player on stage unsold (no bids only)"),
+    ("/unsold", "mark_unsold", "Mark the player on stage unsold (any time; drops their bids)"),
     ("/undo-bid", "undo_last_bid", "Undo the last bid"),
     ("/pause", "pause", "Pause: freeze the timer and block bids"),
     ("/resume", "resume", "Resume after a pause"),

@@ -60,19 +60,24 @@ afterEach(() => vi.unstubAllGlobals())
 describe('stage controls', () => {
   const bid = { id: 1, team_id: 11, team_name: 'Lions', amount: 100, created_at: '2026-11-28T10:00:00Z' }
 
-  it('steps Going 1, 2, 3 one click at a time and needs a bid', () => {
-    const label = (s: Partial<LiveState>) => stageControls(liveState({ player, ...s })).find((c) => c.action === 'going')
-    expect(label({ phase: 'bidding' })).toMatchObject({ label: 'Going 1', enabled: false, hint: 'Waiting for a bid' })
-    expect(label({ phase: 'bidding', bids: [bid] })).toMatchObject({ label: 'Going 1', enabled: true })
-    expect(label({ phase: 'going_1', bids: [bid] })?.label).toBe('Going 2')
-    expect(label({ phase: 'going_2', bids: [bid] })?.label).toBe('Going 3')
-    expect(label({ phase: 'going_3', bids: [bid] })).toMatchObject({ enabled: false, hint: 'Press Sell player' })
+  it('has no Going button: the clock calls Going', () => {
+    const actions = stageControls(liveState({ phase: 'bidding', player, bids: [bid] })).map((c) => c.label)
+    expect(actions).toEqual(['Start bid', 'Sell player', 'Unsold', 'Undo bid'])
   })
 
-  it('allows Sell player only once the sale is pending', () => {
+  it('allows Sell player at any time once someone has bid', () => {
     const sell = (s: Partial<LiveState>) => stageControls(liveState({ player, ...s })).find((c) => c.action === 'sell')
-    expect(sell({ phase: 'going_2', bids: [bid] })?.enabled).toBe(false)
-    expect(sell({ phase: 'going_3', bids: [bid], sold_pending: true })?.enabled).toBe(true)
+    expect(sell({ phase: 'showing' })).toMatchObject({ enabled: false, hint: 'Start bid first' })
+    expect(sell({ phase: 'bidding' })).toMatchObject({ enabled: false, hint: 'No bids yet' })
+    expect(sell({ phase: 'bidding', bids: [bid] })?.enabled).toBe(true)
+    expect(sell({ phase: 'closed', bids: [bid], sold_pending: true })?.enabled).toBe(true)
+  })
+
+  it('allows Unsold at any time while a player is on stage, even with bids', () => {
+    const unsold = (s: Partial<LiveState>) => stageControls(liveState({ ...s })).find((c) => c.action === 'mark_unsold')
+    expect(unsold({ phase: 'idle' })?.enabled).toBe(false)
+    expect(unsold({ phase: 'showing', player })?.enabled).toBe(true)
+    expect(unsold({ phase: 'bidding', player, bids: [bid] })?.enabled).toBe(true)
   })
 
   it('blocks everything while paused', () => {
@@ -86,12 +91,20 @@ describe('auctioneer stage', () => {
   it('shows the player details before Start bid, and sends Start bid', async () => {
     const ws = await open('auctioneer', '/auctioneer/7', liveState({ phase: 'showing', player, next_amount: 100 }))
     const stage = screen.getByRole('region', { name: 'Player on stage' })
-    expect(within(stage).getByRole('heading', { name: 'Virat Example' })).toBeInTheDocument()
+    expect(within(stage).getByRole('heading', { name: 'Rafa Example' })).toBeInTheDocument()
     expect(within(stage).getByText('Tier A')).toBeInTheDocument()
     expect(within(stage).getByText('Blue')).toBeInTheDocument()
     expect(within(stage).getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
     expect(document.querySelector('img')).toBeNull()
-    expect(screen.getByRole('button', { name: /Going 1/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^Sell player/ })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Going/ })).toBeNull()
+
+    // Every detail opens in a pop-up, with the extra columns as plain text.
+    await userEvent.click(within(stage).getByRole('button', { name: 'View full details' }))
+    const dialog = screen.getByRole('dialog', { name: 'Rafa Example' })
+    expect(within(dialog).getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'Start bid' }))
     expect(ws.commands()[0]).toMatchObject({ type: 'action', action: 'start_bid' })
@@ -115,7 +128,7 @@ describe('auctioneer stage', () => {
     await open('auctioneer', '/auctioneer/7', liveState())
     const form = screen.getByRole('form', { name: 'Increment and timer' })
     expect(within(form).getByLabelText('Increment')).toHaveValue(10)
-    expect(within(form).getByLabelText('Timer on')).not.toBeChecked()
+    expect(within(form).getByLabelText('Seconds per player')).toHaveValue(60)
   })
 })
 
@@ -189,7 +202,7 @@ describe('bidder screen', () => {
 describe('spectator display', () => {
   it('is view only but can chat', async () => {
     const ws = await open('spectator', '/spectator/7', liveState({ phase: 'bidding', player }))
-    expect(screen.getByRole('heading', { name: 'Virat Example' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Rafa Example' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Bid|Start bid|Going|Sell/ })).toBeNull()
     await userEvent.type(screen.getByLabelText('Message'), 'Go Lions!')
     await userEvent.click(screen.getByRole('button', { name: 'Send' }))
@@ -206,13 +219,13 @@ describe('spectator display', () => {
   })
 
   it('shows SOLD after the sale', async () => {
-    const ws = await open('spectator', '/spectator/7', liveState({ phase: 'going_3', player, sold_pending: true }))
+    const ws = await open('spectator', '/spectator/7', liveState({ phase: 'closed', player, sold_pending: true }))
     const sold = liveState({
-      teams: [team({ players: [...team().players, { id: 9, name: 'Virat Example', tier: 'A', points: 150, is_captain: false }] })],
+      teams: [team({ players: [...team().players, { id: 9, name: 'Rafa Example', tier: 'A', points: 150, is_captain: false }] })],
     })
     act(() => ws.receive({ type: 'lot_sold', auction_id: 7, state: sold }))
     expect(screen.getByText('Sold!')).toBeInTheDocument()
-    expect(screen.getByText('Virat Example to Lions for 150')).toBeInTheDocument()
+    expect(screen.getByText('Rafa Example to Lions for 150')).toBeInTheDocument()
   })
 })
 

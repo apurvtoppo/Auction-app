@@ -4,7 +4,7 @@ The whole app runs as one Docker container: the React build is served by the Fas
 server, so pages, API and WebSockets share one URL. Data lives in SQLite inside the
 container, which is fine for testing but is **wiped whenever the server restarts**. On every
 start the container runs `python -m app.seed_demo`, so the demo users and the draft
-"Demo auction" are always there.
+the football demo auction are always there.
 
 ## Render (free, no card)
 
@@ -34,7 +34,7 @@ Google), and join as a spectator. The admin can then give them another role and 
 
 The Google button appears only when `GOOGLE_CLIENT_ID` is set. To set it up (about 10 minutes):
 
-1. Open <https://console.cloud.google.com/> and create a project, for example "Mock Auction".
+1. Open <https://console.cloud.google.com/> and create a project, for example "Cognizant Football League Auction".
 2. Go to **APIs & Services → OAuth consent screen** (also called **Google Auth Platform →
    Branding**). Enter the app name and your support email. Choose **External** as the audience,
    add your email as a developer contact, and save. While the app is in "Testing", only the

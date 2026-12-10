@@ -1,3 +1,4 @@
+import { APP_NAME } from '../brand'
 import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
@@ -44,7 +45,7 @@ export function LoginPage() {
           <div className="mb-2 text-5xl" aria-hidden>
             ⚽
           </div>
-          <h1 className="font-display text-4xl font-extrabold tracking-tight text-white drop-shadow">Mock Auction</h1>
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-white drop-shadow">{APP_NAME}</h1>
           <p className="mt-2 text-slate-200 drop-shadow">
             {mode === 'login' ? 'Log in with your username or email.' : 'Create your profile to watch and chat.'}
           </p>

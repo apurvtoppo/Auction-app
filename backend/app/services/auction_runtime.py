@@ -4,7 +4,8 @@
   bids are handled strictly in order and the first valid one wins.
 - Before each action the clock is settled, so an expired timer always closes bidding first.
 - After each action the timer task is rescheduled: while bidding is open on the clock, a
-  task sleeps until zero and then closes bidding, even if nobody calls the API.
+  task wakes at each Going call (6, 4 and 2 seconds left) to announce it, then at zero closes
+  bidding, even if nobody calls the API.
 - Every change is published on the event bus with the new full state.
 - "Simulate bidders": while the admin has it on, a task per auction takes a bot turn every
   second or two. Bots play teams whose owner isn't connected, and each turn runs under the
@@ -33,6 +34,7 @@ from app.repositories.chat_repository import ChatRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.live import BotsState, LiveState
 from app.services.auction_service import AuctionService
+from app.services.auction_timer import GOING_CALLS
 from app.services.bot_service import BotBidder
 from app.services.chat_service import ChatService
 from app.services.clock import Clock, SystemClock
@@ -40,6 +42,7 @@ from app.services.errors import ConflictError, ServiceError
 from app.services.live_auction_service import BotStatus, LiveAuctionService
 from app.services.setup_service import SetupService
 from app.services.team_service import TeamService
+from app.services.ticker import TickerLog
 
 log = logging.getLogger(__name__)
 T = TypeVar("T")
@@ -49,7 +52,10 @@ Presence = Callable[[int], set[int]]
 
 
 def build_live_service(
-    db: Session, clock: Clock, bot_status: BotStatus | None = None
+    db: Session,
+    clock: Clock,
+    bot_status: BotStatus | None = None,
+    ticker: TickerLog | None = None,
 ) -> LiveAuctionService:
     """Wire the live auction service to its repositories and the setup readiness checks."""
     auctions, lots, teams = AuctionRepository(db), LotRepository(db), TeamRepository(db)
@@ -67,6 +73,7 @@ def build_live_service(
         clock,
         readiness=readiness,
         team_views=team_service.list_teams,
+        ticker=ticker,
         **({"bot_status": bot_status} if bot_status else {}),
     )
 
@@ -92,8 +99,10 @@ class AuctionRuntime:
         self.bot_delay = (0.8, 2.2)  # seconds between bot turns
         self._locks: dict[int, asyncio.Lock] = {}
         self._timers: dict[int, asyncio.Task[None]] = {}
+        self._timer_ends: dict[int, int] = {}
         self._bots: dict[int, asyncio.Task[None]] = {}
         self._bot_seeds: dict[int, int] = {}
+        self.ticker = TickerLog()
 
     def lock(self, auction_id: int) -> asyncio.Lock:
         return self._locks.setdefault(auction_id, asyncio.Lock())
@@ -103,7 +112,7 @@ class AuctionRuntime:
     ) -> T:
         """Run one action under the auction's lock, then publish events and reschedule the timer."""
         async with self.lock(auction_id):
-            svc = build_live_service(db, self.clock, self._bot_status(db))
+            svc = build_live_service(db, self.clock, self._bot_status(db), self.ticker)
             try:
                 svc.settle_clock(auction_id)
                 result = action(svc)
@@ -188,6 +197,7 @@ class AuctionRuntime:
         self._stop_bots(auction_id)
         self._bot_seeds.pop(auction_id, None)
         self._locks.pop(auction_id, None)
+        self.ticker.forget(auction_id)
 
     def timer_task(self, auction_id: int) -> asyncio.Task[None] | None:
         return self._timers.get(auction_id)
@@ -244,28 +254,54 @@ class AuctionRuntime:
     def _reschedule(self, state: LiveState) -> None:
         """Keep exactly one timer task per auction while its clock is running."""
         auction_id = state.auction_id
-        old = self._timers.pop(auction_id, None)
-        if old is not None and old is not asyncio.current_task():
-            old.cancel()
         running = (
             state.status == AuctionStatus.LIVE
             and state.phase == AuctionPhase.BIDDING
             and state.timer.ends_at_ms is not None
         )
+        current = asyncio.current_task()
+        if (
+            running
+            and self._timers.get(auction_id) is current
+            and self._timer_ends.get(auction_id) == state.timer.ends_at_ms
+        ):
+            return  # the clock task announced a Going call; it carries on as it is
+        old = self._timers.pop(auction_id, None)
+        self._timer_ends.pop(auction_id, None)
+        if old is not None and old is not current:
+            old.cancel()
         if running and state.timer.ends_at_ms is not None:
             self._timers[auction_id] = asyncio.create_task(
                 self._expire_at(auction_id, state.timer.ends_at_ms)
             )
+            self._timer_ends[auction_id] = state.timer.ends_at_ms
 
     async def _expire_at(self, auction_id: int, ends_at_ms: int) -> None:
-        """Sleep until the clock reaches zero, then close bidding (unless it was extended)."""
-        while (delay := ends_at_ms - self.clock.now_ms()) > 0:
-            await self.sleep(delay / 1000)
-        try:
-            with self.session_scope() as db:
-                await self.run(auction_id, db, lambda svc: None)
-        except Exception:  # never let a timer crash the server
-            log.exception("Timer for auction %s failed", auction_id)
+        """Announce each Going call in the last seconds, then close bidding at zero.
+
+        A bid restarts the clock: `run` then replaces this task with a new one (see
+        `_reschedule`), and this one stops after its current step.
+        """
+        calls = sorted((limit for limit, _ in GOING_CALLS), reverse=True)  # 6000, 4000, 2000
+        for wake_at in [ends_at_ms - limit for limit in calls] + [ends_at_ms]:
+            while (delay := wake_at - self.clock.now_ms()) > 0:
+                await self.sleep(delay / 1000)
+            if self._timers.get(auction_id) is not asyncio.current_task():
+                return
+            if wake_at < ends_at_ms and self.clock.now_ms() >= ends_at_ms:
+                continue  # running late: skip straight to closing
+            try:
+                with self.session_scope() as db:
+                    if wake_at < ends_at_ms:
+                        await self.run(
+                            auction_id, db, lambda svc: svc.call_going(auction_id, ends_at_ms)
+                        )
+                    else:
+                        await self.run(auction_id, db, lambda svc: None)
+            except Exception:  # never let a timer crash the server
+                log.exception("Timer for auction %s failed", auction_id)
+            if self._timers.get(auction_id) is not asyncio.current_task():
+                return
 
 
 def default_session_scope() -> AbstractContextManager[Session]:

@@ -89,7 +89,7 @@ def test_signup_can_be_switched_off(client: TestClient, monkeypatch) -> None:
 def test_username_from_email() -> None:
     assert username_from_email("Jo@x.com") == "user-jo"
     assert username_from_email("..@x.com") == "user"
-    assert username_from_email("anna+cricket@x.com") == "annacricket"
+    assert username_from_email("anna+football@x.com") == "annafootball"
 
 
 # ----- login without and with a PIN -----

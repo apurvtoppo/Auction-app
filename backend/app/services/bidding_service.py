@@ -191,10 +191,8 @@ class BiddingService:
                 amount=amount,
             )
         )
-        if auction.phase != AuctionPhase.BIDDING:
-            auction.phase = AuctionPhase.BIDDING  # a bid cancels Going
-            auction_timer.resume(auction, now)
-        auction_timer.apply_late_bid_reset(auction, now)
+        auction.phase = AuctionPhase.BIDDING
+        auction_timer.start(auction, now)  # every bid restarts the clock at the full time
         self.bids.commit()
         return bid
 

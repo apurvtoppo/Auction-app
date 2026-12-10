@@ -6,7 +6,7 @@ export const THEMES = ['classic', 'ipl', 'quiz', 'retro'] as const
 export type Theme = (typeof THEMES)[number]
 export const THEME_LABELS: Record<Theme, string> = {
   classic: 'Classic',
-  ipl: 'IPL-style',
+  ipl: 'Stadium Lights',
   quiz: 'Quiz-show',
   retro: 'Retro-arcade',
 }
@@ -35,9 +35,7 @@ export interface RulesUpdate {
   starting_points?: number
   apply_points_to_all_teams?: boolean
   increment?: number
-  timer_enabled?: boolean
   timer_seconds?: number
-  late_bid_reset_seconds?: number | null
   min_players?: number
   max_players?: number
   tier_limits?: Record<string, number>

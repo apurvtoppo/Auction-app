@@ -16,9 +16,7 @@ export function lobbyAuctions(): Promise<AuctionSummary[]> {
 
 export interface BiddingSettings {
   increment?: number
-  timer_enabled?: boolean
   timer_seconds?: number
-  late_bid_reset_seconds?: number | null
 }
 
 /** Auctioneer or admin: change the increment and timer between players. */

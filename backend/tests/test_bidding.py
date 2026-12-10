@@ -75,11 +75,9 @@ class World:
         return next(t for t in self.state()["teams"] if t["id"] == self.teams[index])
 
     def sell_current(self, team: int, amount: int) -> dict:
-        """Start bid, one bid, Going x3 and Sell."""
+        """Start bid, one bid and Sell (Sell player works at any time)."""
         self.ok("start-bid")
         self.bid_ok(team, amount)
-        for _ in range(3):
-            self.ok("going")
         return self.ok("sell")
 
 
@@ -156,7 +154,7 @@ def test_bids_are_refused_before_the_auction_starts(client, users) -> None:
 # ---------- Flow of one player ----------
 
 
-def test_full_flow_show_start_bid_going_sell(w: World) -> None:
+def test_full_flow_show_start_bid_sell(w: World) -> None:
     state = w.ok("show-player")
     assert state["status"] == "live"
     assert state["phase"] == "showing"
@@ -175,14 +173,7 @@ def test_full_flow_show_start_bid_going_sell(w: World) -> None:
     w.bid_ok(1, 110)
     w.bid_ok(0, 120)
 
-    assert w.ok("going")["phase"] == "going_1"
-    assert w.ok("going")["phase"] == "going_2"
-    state = w.ok("going")
-    assert state["phase"] == "going_3"
-    assert state["sold_pending"] is True
-    assert w.bid(1, 130).json()["detail"] == "Bidding for Asha has closed."
-
-    state = w.ok("sell")
+    state = w.ok("sell")  # Sell player works at any time, even with time on the clock
     assert state["phase"] == "idle"
     assert state["player"] is None
     team = w.team(0)
@@ -193,37 +184,30 @@ def test_full_flow_show_start_bid_going_sell(w: World) -> None:
     assert w.ok("show-player")["player"]["name"] == "Bala"  # list order
 
 
-def test_going_needs_a_bid_and_each_step_its_own_click(w: World) -> None:
+def test_going_route_is_gone(w: World) -> None:
     w.ok("show-player")
-    assert w.control("going").json()["detail"] == "Press Start bid first."
     w.ok("start-bid")
-    assert "Nobody has bid yet" in w.control("going").json()["detail"]
-    w.bid_ok(0, 100)
-    assert w.ok("going")["phase"] == "going_1"
+    assert w.control("going").status_code in (404, 405)
+
+
+def test_sell_needs_start_bid_and_a_bid(w: World) -> None:
+    w.ok("show-player")
+    assert w.control("sell").json()["detail"] == "Press Start bid first."
+    w.ok("start-bid")
     res = w.control("sell")
     assert res.status_code == 409
-    assert res.json()["detail"] == "Go through Going 1, 2 and 3 before selling."
+    assert res.json()["detail"] == "Nobody bid on this player. Mark them unsold instead."
 
 
-def test_a_bid_during_going_returns_to_open_bidding(w: World) -> None:
+def test_selling_is_never_automatic(client, users) -> None:
+    w = make_world(client, users, timer_seconds=60)
     w.ok("show-player")
     w.ok("start-bid")
     w.bid_ok(0, 100)
-    w.ok("going")
-    assert w.ok("going")["phase"] == "going_2"
-    state = w.bid_ok(1, 110)
-    assert state["phase"] == "bidding"
-    assert w.ok("going")["phase"] == "going_1"  # the countdown starts again
-
-
-def test_selling_is_never_automatic(w: World) -> None:
-    w.ok("show-player")
-    w.ok("start-bid")
-    w.bid_ok(0, 100)
-    for _ in range(3):
-        w.ok("going")
+    w.clock.advance(61)
     state = w.state()
-    assert state["phase"] == "going_3"
+    assert state["phase"] == "closed"
+    assert state["sold_pending"] is True
     assert state["player"]["status"] == "in_play"
     assert w.team(0)["players"] == []
 
@@ -270,8 +254,6 @@ def test_increment_changes_only_between_players(w: World) -> None:
     assert res.status_code == 409
     w.ok("start-bid")
     w.bid_ok(0, 100)
-    for _ in range(3):
-        w.ok("going")
     w.ok("sell")
     res = w.client.patch(url, headers=w.auctioneer, json={"increment": 25})
     assert res.status_code == 200, res.text
@@ -374,18 +356,19 @@ def test_bid_button_hint_follows_the_rules(w: World) -> None:
 # ---------- Undo ----------
 
 
-def test_undo_last_bid(w: World) -> None:
+def test_undo_last_bid(client, users) -> None:
+    w = make_world(client, users, timer_seconds=60)
     w.ok("show-player")
     w.ok("start-bid")
     assert w.control("undo-bid").json()["detail"] == "There are no bids to undo."
     w.bid_ok(0, 100)
     w.bid_ok(1, 110)
-    w.ok("going")
-    w.ok("going")
+    w.clock.advance(50)
     state = w.ok("undo-bid")
     assert state["phase"] == "bidding"
     assert state["high_bid"]["team_id"] == w.teams[0]
     assert state["next_amount"] == 110
+    assert state["timer"]["remaining_ms"] == 60_000  # a fresh clock
     w.bid_ok(2, 110)  # bidding is open again
 
 
@@ -396,14 +379,11 @@ def test_unsold_round(w: World) -> None:
     w.ok("show-player")
     w.ok("start-bid")
     w.bid_ok(0, 100)
-    res = w.control("unsold")
-    assert res.status_code == 409
-    assert "has bids" in res.json()["detail"]
-    w.ok("undo-bid")
-    state = w.ok("unsold")
+    state = w.ok("unsold")  # Unsold works at any time; the bids are dropped
     assert state["phase"] == "idle"
     assert [p["name"] for p in state["unsold_pool"]] == ["Asha"]
     assert state["can_open_unsold_round"] is False
+    assert state["bids"] == []
 
     res = w.control("unsold-round")
     assert res.status_code == 409
@@ -433,8 +413,6 @@ def test_unsold_round(w: World) -> None:
     assert state["next_amount"] == 60  # same base points
     w.ok("start-bid")
     w.bid_ok(2, 60)
-    for _ in range(3):
-        w.ok("going")
     w.ok("sell")
     w.ok("show-player", player_id=w.players[1])  # Bala can go unsold again
     w.ok("unsold")
@@ -449,7 +427,7 @@ def test_pause_blocks_bids_and_controls(w: World) -> None:
     w.ok("start-bid")
     assert w.ok("pause")["status"] == "paused"
     assert w.bid(0, 100).json()["detail"] == "The auction is paused."
-    assert w.control("going").json()["detail"] == "The auction is paused. Resume it first."
+    assert w.control("sell").json()["detail"] == "The auction is paused. Resume it first."
     assert w.ok("resume")["status"] == "live"
     w.bid_ok(0, 100)
 
@@ -477,16 +455,15 @@ def test_player_on_stage_cannot_be_edited(w: World) -> None:
 
 
 def test_timer_runs_out_and_waits_for_sell(client, users) -> None:
-    w = make_world(client, users, timer_enabled=True, timer_seconds=30)
+    w = make_world(client, users)
     w.ok("show-player")
     state = w.ok("start-bid")
+    assert state["timer_seconds"] == 60  # the default clock
     assert state["timer"]["active"] is True
     assert state["timer"]["running"] is True
-    assert state["timer"]["remaining_ms"] == 30_000
+    assert state["timer"]["remaining_ms"] == 60_000
     w.bid_ok(0, 100)
-    w.clock.advance(10)
-    assert w.state()["timer"]["remaining_ms"] == 20_000  # late bids add no time by default
-    w.clock.advance(20)
+    w.clock.advance(60)
     state = w.state()
     assert state["phase"] == "closed"
     assert state["sold_pending"] is True
@@ -498,37 +475,56 @@ def test_timer_runs_out_and_waits_for_sell(client, users) -> None:
 
 
 def test_timer_runs_out_with_no_bids(client, users) -> None:
-    w = make_world(client, users, timer_enabled=True, timer_seconds=10)
+    w = make_world(client, users, timer_seconds=10)
     w.ok("show-player")
     w.ok("start-bid")
     w.clock.advance(11)
+    state = w.state()
+    assert state["phase"] == "closed"
+    assert state["sold_pending"] is False
+    assert state["going_call"] is None
     assert (
         w.control("sell").json()["detail"] == "Nobody bid on this player. Mark them unsold instead."
     )
     assert w.ok("unsold")["phase"] == "idle"
 
 
-def test_late_bid_resets_the_clock(client, users) -> None:
-    w = make_world(client, users, timer_enabled=True, timer_seconds=30, late_bid_reset_seconds=10)
+def test_every_bid_restarts_the_clock(client, users) -> None:
+    w = make_world(client, users, timer_seconds=60)
     w.ok("show-player")
     w.ok("start-bid")
-    w.clock.advance(15)
-    assert w.bid_ok(0, 100)["timer"]["remaining_ms"] == 15_000  # not in the last 10 s
-    w.clock.advance(12)
-    assert w.bid_ok(1, 110)["timer"]["remaining_ms"] == 10_000  # reset to 10 s
-    w.clock.advance(9)
+    w.clock.advance(40)
+    assert w.bid_ok(0, 100)["timer"]["remaining_ms"] == 60_000
+    w.clock.advance(58)
+    assert w.bid_ok(1, 110)["timer"]["remaining_ms"] == 60_000
+    w.clock.advance(59)
     assert w.state()["phase"] == "bidding"
     w.clock.advance(1)
     assert w.state()["phase"] == "closed"
 
 
-def test_going_and_pause_freeze_the_clock(client, users) -> None:
-    w = make_world(client, users, timer_enabled=True, timer_seconds=30)
+@pytest.mark.parametrize(
+    ("left_s", "call"),
+    [(30, None), (7, None), (6, 1), (5, 1), (4, 2), (3, 2), (2, 3), (1, 3)],
+)
+def test_going_calls_in_the_last_six_seconds(client, users, left_s: int, call) -> None:
+    w = make_world(client, users, timer_seconds=60)
+    w.ok("show-player")
+    w.ok("start-bid")
+    w.clock.advance(55)
+    assert w.state()["going_call"] is None  # no Going without a bid
+    w.bid_ok(0, 100)
+    w.clock.advance(60 - left_s)
+    assert w.state()["going_call"] == call
+
+
+def test_pause_freezes_the_clock(client, users) -> None:
+    w = make_world(client, users, timer_seconds=30)
     w.ok("show-player")
     w.ok("start-bid")
     w.bid_ok(0, 100)
     w.clock.advance(5)
-    state = w.ok("going")
+    state = w.ok("pause")
     assert state["timer"] | {"server_time_ms": 0} == {
         "active": True,
         "running": False,
@@ -536,38 +532,48 @@ def test_going_and_pause_freeze_the_clock(client, users) -> None:
         "ends_at_ms": None,
         "server_time_ms": 0,
     }
-    w.clock.advance(100)
-    state = w.bid_ok(1, 110)  # back to bidding, the clock runs on from 25 s
-    assert state["phase"] == "bidding"
-    assert state["timer"]["remaining_ms"] == 25_000
-    w.clock.advance(5)
-    w.ok("pause")
     w.clock.advance(500)
     state = w.ok("resume")
-    assert state["timer"]["remaining_ms"] == 20_000
+    assert state["timer"]["remaining_ms"] == 25_000
     assert state["timer"]["running"] is True
 
 
-def test_timer_off_means_manual_bidding(w: World) -> None:
-    w.ok("show-player")
-    state = w.ok("start-bid")
-    assert state["timer"]["active"] is False
-    w.clock.advance(3600)
-    assert w.state()["phase"] == "bidding"
-
-
-def test_undo_after_time_is_up_keeps_bidding_closed(client, users) -> None:
-    w = make_world(client, users, timer_enabled=True, timer_seconds=10)
+def test_undo_after_time_is_up_reopens_bidding(client, users) -> None:
+    w = make_world(client, users, timer_seconds=10)
     w.ok("show-player")
     w.ok("start-bid")
     w.bid_ok(0, 100)
     w.bid_ok(1, 110)
     w.clock.advance(10)
+    assert w.state()["phase"] == "closed"
     state = w.ok("undo-bid")
-    assert state["phase"] == "closed"
+    assert state["phase"] == "bidding"
+    assert state["timer"]["remaining_ms"] == 10_000
     assert state["high_bid"]["team_id"] == w.teams[0]
     w.ok("sell")
     assert w.team(0)["points_left"] == 900
+
+
+def test_ticker_tells_the_story(client, users) -> None:
+    w = make_world(client, users, timer_seconds=10)
+    w.ok("show-player")
+    w.ok("start-bid")
+    w.bid_ok(0, 100)
+    w.clock.advance(10)
+    w.ok("sell")
+    w.ok("show-player")
+    w.ok("unsold")
+    texts = [t["text"] for t in reversed(w.state()["ticker"])]
+    assert texts == [
+        "Cup is live!",
+        "Up next: Asha (tier A, base 100 pts)",
+        "Bidding open for Asha from 100 pts: 10 seconds on the clock",
+        "Team 0 bids 100 pts for Asha",
+        "SOLD to Team 0! Asha for 100 pts (waiting for the auctioneer)",
+        "SOLD! Asha joins Team 0 for 100 pts",
+        "Up next: Bala (tier B, base 50 pts)",
+        "Bala goes unsold",
+    ]
 
 
 # ---------- Roles ----------

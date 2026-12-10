@@ -52,6 +52,16 @@ export interface BotsState {
   team_ids: number[]
 }
 
+export type TickerKind = 'info' | 'player' | 'bid' | 'going' | 'sold' | 'unsold' | 'undo'
+
+/** One line of the live ticker (plain text; render it as text). */
+export interface TickerItem {
+  id: number
+  at_ms: number
+  kind: TickerKind
+  text: string
+}
+
 export interface LiveState {
   auction_id: number
   name: string
@@ -75,7 +85,12 @@ export interface LiveState {
   player: LivePlayer | null
   high_bid: HighBid | null
   next_amount: number | null
+  /** The clock ran out with a high bid: "SOLD", waiting for the auctioneer's Sell player. */
   sold_pending: boolean
+  /** 1, 2 or 3 in the last 6 seconds of the clock (with a high bid), from the server's view. */
+  going_call: number | null
+  /** The live ticker, newest first. */
+  ticker: TickerItem[]
   /** Newest first. */
   bids: LiveBid[]
   timer: TimerState
@@ -219,7 +234,6 @@ export const CONTROL_ACTIONS = {
   startAuction: 'start_auction',
   showPlayer: 'show_player',
   startBid: 'start_bid',
-  going: 'going',
   sell: 'sell',
   unsold: 'mark_unsold',
   undoBid: 'undo_last_bid',

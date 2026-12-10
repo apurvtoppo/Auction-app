@@ -37,7 +37,7 @@ describe('homePathFor', () => {
 describe('login page', () => {
   it('redirects to login when logged out', () => {
     renderApp('/admin')
-    expect(screen.getByRole('heading', { name: 'Mock Auction' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Cognizant Football League Auction' })).toBeInTheDocument()
   })
 
   it('allows an empty PIN (spectators) but not a half-typed one, and strips non-digits', async () => {

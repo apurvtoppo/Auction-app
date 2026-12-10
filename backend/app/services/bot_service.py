@@ -16,7 +16,8 @@ What is random is only whether a bot wants to bid:
 import random
 from dataclasses import dataclass
 
-from app.models.auction import Auction, AuctionPhase, Lot, Team
+from app.models.auction import Auction, Lot, Team
+from app.services import auction_timer
 from app.services.bidding_service import BiddingService
 
 QUIET_TURN_CHANCE = 0.3  # a turn where no bot bids, even if one could
@@ -51,7 +52,8 @@ class BotBidder:
             return None
         if self.rng.random() < QUIET_TURN_CHANCE:
             return None
-        if auction.phase in (AuctionPhase.GOING_1, AuctionPhase.GOING_2):
+        remaining = auction_timer.remaining_ms(auction, self.bidding.clock.now_ms())
+        if auction_timer.going_call(remaining) is not None:
             if self.rng.random() < GOING_HOLD_BACK:
                 return None
         keen: list[BotChoice] = []

@@ -102,10 +102,12 @@ describe('auction setup page', () => {
     const increment = within(form).getByLabelText('Bid increment (points)')
     await ue.clear(increment)
     await ue.type(increment, '25')
-    await ue.click(within(form).getByRole('switch', { name: 'Use a timer for each player' }))
+    const seconds = within(form).getByLabelText('Seconds per player')
+    await ue.clear(seconds)
+    await ue.type(seconds, '60')
     await ue.click(within(form).getByRole('button', { name: 'Save rules' }))
     await screen.findByText('Saved')
-    expect(calls.find((c) => c.key === 'PATCH /api/v1/auctions/7')?.body).toEqual({ increment: 25, timer_enabled: true })
+    expect(calls.find((c) => c.key === 'PATCH /api/v1/auctions/7')?.body).toEqual({ increment: 25, timer_seconds: 60 })
   })
 
   it('shows the server error when a rule is rejected', async () => {
@@ -148,12 +150,10 @@ describe('auction setup page', () => {
 })
 
 describe('rules form', () => {
-  it('turns the late-bid reset off with null and checks numbers', () => {
-    const d = draftFrom({ ...rules, late_bid_reset_seconds: 5 })
-    expect(buildRulesUpdate(rules, d)).toEqual({ late_bid_reset_seconds: 5 })
-    expect(buildRulesUpdate({ ...rules, late_bid_reset_seconds: 5 }, { ...d, lateReset: false })).toEqual({
-      late_bid_reset_seconds: null,
-    })
+  it('sends only the changed clock length and checks numbers', () => {
+    const d = draftFrom(rules)
+    expect(buildRulesUpdate(rules, d)).toEqual({})
+    expect(buildRulesUpdate(rules, { ...d, timerSeconds: '45' })).toEqual({ timer_seconds: 45 })
     expect(buildRulesUpdate(rules, { ...d, increment: '1.5' })).toMatch(/whole number/)
     expect(buildRulesUpdate(rules, { ...d, tiers: [{ key: 1, name: ' ', limit: '1' }] })).toBe('Every tier needs a name.')
   })
