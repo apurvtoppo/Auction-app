@@ -124,16 +124,19 @@ def test_live_state_carries_squad_limits(w: World) -> None:
 
 def test_bidder_sets_own_formation(w: World) -> None:
     url = f"{API}/me/teams/{w.teams[0]}/formation"
-    assert w.state()["teams"][0]["formation"] == "4-3-3"
-    res = w.client.put(url, headers=w.bidders[0], json={"formation": "4-4-2"})
+    mine = w.state()["teams"][0]
+    # This world has no minimum and a maximum of 5, so the pitch is 5 a side with no bench.
+    assert (mine["side_size"], mine["substitutes"]) == (5, 0)
+    assert mine["formation"] == "2-1-1" and mine["formation_options"][0] == "2-1-1"
+    res = w.client.put(url, headers=w.bidders[0], json={"formation": "1-2-1"})
     assert res.status_code == 200, res.text
-    assert next(t for t in w.state()["teams"] if t["id"] == w.teams[0])["formation"] == "4-4-2"
-    bad = w.client.put(url, headers=w.bidders[0], json={"formation": "9-0-1"})
+    assert next(t for t in w.state()["teams"] if t["id"] == w.teams[0])["formation"] == "1-2-1"
+    bad = w.client.put(url, headers=w.bidders[0], json={"formation": "4-4-2"})  # an 11-a-side shape
     assert bad.status_code == 400
     assert "Pick one of these formations" in bad.json()["detail"]
-    other = w.client.put(url, headers=w.bidders[1], json={"formation": "3-5-2"})
+    other = w.client.put(url, headers=w.bidders[1], json={"formation": "2-2"})
     assert other.status_code == 404  # not their team
-    assert w.client.put(url, headers=w.spectator, json={"formation": "3-5-2"}).status_code == 403
+    assert w.client.put(url, headers=w.spectator, json={"formation": "2-2"}).status_code == 403
 
 
 def test_live_state_lists_upcoming_players_and_positions(w: World) -> None:

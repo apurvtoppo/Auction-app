@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { LiveState } from '../api/realtime'
-import { ifYouWin, maxBid, positionOf, squadByPosition } from '../pages/bidder/desk/plan'
+import { formationShape, ifYouWin, maxBid, pitchPlan, positionOf, squadByPosition } from '../pages/bidder/desk/plan'
 import { FakeWebSocket, latestSocket, liveState, player, sync, team } from './fakeSocket'
 import { renderApp } from './renderApp'
 
@@ -33,6 +33,24 @@ describe('bidder PC helpers', () => {
   })
 })
 
+describe('squad pitch follows the squad size', () => {
+  const sevenASide = { formation: '2-3-1', formation_options: ['2-3-1', '3-2-1', '2-2-2', '3-1-2'], side_size: 7, substitutes: 3 }
+
+  it('reads formation shapes for any side size', () => {
+    expect(formationShape('2-3-1')).toEqual({ GK: 1, DEF: 2, MID: 3, FWD: 1 })
+    expect(formationShape('4-2-3-1')).toEqual({ GK: 1, DEF: 4, MID: 5, FWD: 1 })
+    expect(formationShape('2-2')).toEqual({ GK: 1, DEF: 2, MID: 0, FWD: 2 })
+  })
+
+  it('puts extra players and players with no position on the bench', () => {
+    const fwd = (id: number) => ({ id, name: `Striker ${id}`, tier: 'B', category: 'Forward', points: 100, is_captain: false })
+    const plan = pitchPlan(team({ ...sevenASide, players: [fwd(1), fwd(2), { ...fwd(3), category: 'Coach' }] }))
+    expect(plan.onPitch.FWD.map((p) => p.id)).toEqual([1])
+    expect(plan.bench.map((p) => p.id)).toEqual([2, 3])
+    expect(plan.benchSlots).toBe(3)
+  })
+})
+
 describe('bidder PC screen', () => {
   beforeEach(() => {
     FakeWebSocket.instances = []
@@ -50,8 +68,8 @@ describe('bidder PC screen', () => {
         const key = `${init?.method ?? 'GET'} ${url}`
         calls.push({ key, body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined })
         if (key === 'GET /api/v1/auth/me') return json({ id: 2, username: 'asha', display_name: 'Asha', roles: ['bidder'] })
-        if (key === 'GET /api/v1/me/teams') return json([team()])
-        if (key === 'PUT /api/v1/me/teams/11/formation') return json(team({ formation: '4-4-2' }))
+        if (key === 'GET /api/v1/me/teams') return json([team(sevenASide)])
+        if (key === 'PUT /api/v1/me/teams/11/formation') return json(team({ ...sevenASide, formation: '3-2-1' }))
         return json({ detail: `No mock for ${key}` }, 500)
       }),
     )
@@ -66,6 +84,7 @@ describe('bidder PC screen', () => {
     return { ws, calls }
   }
 
+  const sevenASide = { formation: '2-3-1', formation_options: ['2-3-1', '3-2-1', '2-2-2', '3-1-2'], side_size: 7, substitutes: 3 }
   const upcoming = { ...player, id: 30, name: 'Next Keeper', category: 'Goalkeeper', status: 'available' as const }
   const state = liveState({
     phase: 'bidding',
@@ -73,6 +92,7 @@ describe('bidder PC screen', () => {
     next_amount: 100,
     upcoming: [upcoming],
     rivals: [{ team_id: 11, can_bid: true, max_bid: 880, reason: null }],
+    teams: [team(sevenASide)],
   })
 
   it('shows every panel and bids with the keyboard', async () => {
@@ -93,8 +113,11 @@ describe('bidder PC screen', () => {
 
   it('lets the team change its formation and star upcoming players', async () => {
     const { calls } = await open(state)
-    await userEvent.selectOptions(screen.getByLabelText('Formation'), '4-4-2')
-    await waitFor(() => expect(calls.find((c) => c.key === 'PUT /api/v1/me/teams/11/formation')?.body).toEqual({ formation: '4-4-2' }))
+    expect(screen.getByText(/7 a side \+ 3 substitutes/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Substitutes' })).toBeInTheDocument()
+    expect(within(screen.getByLabelText('Formation')).getAllByRole('option').map((o) => o.textContent)).toEqual(['2-3-1', '3-2-1', '2-2-2', '3-1-2'])
+    await userEvent.selectOptions(screen.getByLabelText('Formation'), '3-2-1')
+    await waitFor(() => expect(calls.find((c) => c.key === 'PUT /api/v1/me/teams/11/formation')?.body).toEqual({ formation: '3-2-1' }))
     await userEvent.click(screen.getByRole('button', { name: 'Add Next Keeper to your watchlist' }))
     expect(screen.getByRole('button', { name: 'Remove Next Keeper from your watchlist' })).toHaveAttribute('aria-pressed', 'true')
     expect(localStorage.getItem('auction.watchlist.7')).toBe('[30]')

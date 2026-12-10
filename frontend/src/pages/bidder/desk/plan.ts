@@ -54,3 +54,36 @@ export function squadByPosition(players: TeamPlayer[]): Record<Position | 'bench
 export function tierPrices(live: LiveState, tier: string): number[] {
   return live.teams.flatMap((t) => t.players.filter((p) => !p.is_captain && p.tier === tier).map((p) => p.points))
 }
+
+/** GK, DEF, MID and FWD places in a formation such as 2-3-1 (mirrors shape() in services/formation.py). */
+export function formationShape(formation: string): Record<Position, number> {
+  const lines = formation.split('-').map((n) => Number.parseInt(n, 10) || 0)
+  if (lines.length === 1) return { GK: 1, DEF: 0, MID: lines[0], FWD: 0 }
+  if (lines.length === 2) return { GK: 1, DEF: lines[0], MID: 0, FWD: lines[1] }
+  return { GK: 1, DEF: lines[0], MID: lines.slice(1, -1).reduce((a, b) => a + b, 0), FWD: lines[lines.length - 1] }
+}
+
+export interface PitchPlan {
+  formation: string
+  shape: Record<Position, number>
+  onPitch: Record<Position, TeamPlayer[]>
+  /** Players beyond the formation's places, or with no football position. */
+  bench: TeamPlayer[]
+  /** Bench places to draw: the substitutes allowed, or more if the bench already holds more. */
+  benchSlots: number
+}
+
+/** Who plays where: each position fills the formation's places, the rest sit on the bench. */
+export function pitchPlan(team: Team): PitchPlan {
+  const formation = team.formation ?? team.formation_options?.[0] ?? '4-3-3'
+  const shape = formationShape(formation)
+  const grouped = squadByPosition(team.players)
+  const onPitch = { GK: [], DEF: [], MID: [], FWD: [] } as Record<Position, TeamPlayer[]>
+  const bench: TeamPlayer[] = []
+  for (const pos of POSITIONS) {
+    onPitch[pos] = grouped[pos].slice(0, shape[pos])
+    bench.push(...grouped[pos].slice(shape[pos]))
+  }
+  bench.push(...grouped.bench)
+  return { formation, shape, onPitch, bench, benchSlots: Math.max(team.substitutes ?? 0, bench.length) }
+}

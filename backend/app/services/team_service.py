@@ -16,8 +16,8 @@ from app.models.user import Role, User
 from app.repositories.auction_repository import AuctionRepository, LotRepository, TeamRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.auction import TeamCreate, TeamOut, TeamPlayerOut, TeamUpdate
+from app.services import formation as formations
 from app.services.errors import ConflictError, NotFoundError, ServiceError
-from app.services.formation import DEFAULT_FORMATION, FORMATIONS
 from app.services.squad_rules import squad_block_reason
 
 
@@ -53,7 +53,11 @@ class TeamService:
             for u in self.users.list_by_ids([t.owner_user_id for t in teams if t.owner_user_id])
         }
         result: list[TeamOut] = []
+        auctions: dict[int, Auction] = {}
         for team in teams:
+            if team.auction_id not in auctions:
+                auctions[team.auction_id] = self._auction(team.auction_id)
+            low, high = auctions[team.auction_id].min_players, auctions[team.auction_id].max_players
             squad = self.teams.drafted_players(team.id)
             spent = sum(p.sold_points or 0 for p in squad)
             result.append(
@@ -68,7 +72,10 @@ class TeamService:
                     points_left=team.points_budget - spent,
                     owner_user_id=team.owner_user_id,
                     owner_name=owners.get(team.owner_user_id) if team.owner_user_id else None,
-                    formation=team.formation or DEFAULT_FORMATION,
+                    formation=formations.resolve(team.formation, low, high),
+                    formation_options=formations.formations_for(low, high),
+                    side_size=formations.side_size(low, high),
+                    substitutes=formations.substitutes(low, high),
                     players=[
                         TeamPlayerOut(
                             id=p.id,
@@ -130,9 +137,11 @@ class TeamService:
         team = self.teams.get(team_id)
         if team is None or team.owner_user_id != user.id:
             raise NotFoundError("You don't own that team.")
-        self._require_not_completed(self._auction(team.auction_id))
-        if formation not in FORMATIONS:
-            raise ServiceError(f"Pick one of these formations: {', '.join(FORMATIONS)}.")
+        auction = self._auction(team.auction_id)
+        self._require_not_completed(auction)
+        options = formations.formations_for(auction.min_players, auction.max_players)
+        if formation not in options:
+            raise ServiceError(f"Pick one of these formations: {', '.join(options)}.")
         return self.views([self.teams.update(team, {"formation": formation})])[0]
 
     def assign_captain(self, auction_id: int, player_id: int, team_id: int | None) -> Lot:
