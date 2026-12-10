@@ -92,7 +92,7 @@ describe('bidder PC screen', () => {
     next_amount: 100,
     upcoming: [upcoming],
     rivals: [{ team_id: 11, can_bid: true, max_bid: 880, reason: null }],
-    teams: [team(sevenASide)],
+    teams: [team(sevenASide), team({ ...sevenASide, id: 12, name: 'Tigers', owner_user_id: 3, formation: '3-2-1', players: [] })],
   })
 
   it('shows every panel and bids with the keyboard', async () => {
@@ -103,6 +103,16 @@ describe('bidder PC screen', () => {
     expect(within(screen.getByRole('region', { name: 'Rivals' })).getByText('Can bid')).toBeInTheDocument()
     await userEvent.keyboard(' ')
     expect(ws.commands()[0]).toEqual({ type: 'bid', amount: 100, ref: expect.any(String) })
+  })
+
+  it("shows a rival's squad, view only", async () => {
+    await open(state)
+    await userEvent.click(screen.getByRole('tab', { name: 'Tigers' }))
+    const rival = screen.getByRole('region', { name: 'Tigers squad' })
+    expect(within(rival).getByText('Formation 3-2-1')).toBeInTheDocument()
+    expect(within(rival).queryByRole('combobox', { name: 'Formation' })).toBeNull()
+    await userEvent.click(screen.getByRole('tab', { name: 'Mine' }))
+    expect(screen.getByRole('combobox', { name: 'Formation' })).toBeInTheDocument()
   })
 
   it('does not bid when typing in the chat', async () => {

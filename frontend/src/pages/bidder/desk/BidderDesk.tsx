@@ -12,7 +12,8 @@ import { SoundToggle } from '../../../components/live/SoundToggle'
 import type { SoundState } from '../../../hooks/useAuctionSounds'
 import { phaseInfo, points, type Clock, type LiveAuction, type Outcome, type PhaseTone } from '../../../hooks/useLiveAuction'
 import { BidDock } from './BidDock'
-import { BidWarChart, BudgetPlanner, CARD, LeagueStrip, RivalsBoard, ScoutNotes, SquadPitch, UpcomingWatchlist } from './Panels'
+import { BidWarChart, BudgetPlanner, CARD, LeagueStrip, RivalsBoard, ScoutNotes, UpcomingWatchlist } from './Panels'
+import { SquadViewer } from '../../../components/squad/Squads'
 import { useAwayAlerts } from './useAwayAlerts'
 import { useWatchlist } from './useWatchlist'
 
@@ -63,7 +64,7 @@ export function BidderDesk({
         <div className="space-y-4">
           {teamCard}
           <BudgetPlanner live={live} team={team} eligibility={socket.eligibility} />
-          <SquadPitch live={live} team={team} />
+          <SquadViewer live={live} myTeam={team} />
           <ScoutNotes live={live} team={team} eligibility={socket.eligibility} />
         </div>
 

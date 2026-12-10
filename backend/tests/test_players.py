@@ -114,7 +114,7 @@ def test_players_section_is_admin_only(client, auction_id, users) -> None:
     assert client.get(f"/api/v1/auctions/{auction_id}/players", headers=h).status_code == 403
 
 
-def test_player_list_for_admin_auctioneer_and_bidder(client, headers, auction_id, users, db):
+def test_player_list_for_every_role(client, headers, auction_id, users, db):
     from app.models.user import Role
 
     kiran = add(client, headers, auction_id, tier="Gold", attributes={"Club": "Reds"}).json()
@@ -141,5 +141,6 @@ def test_player_list_for_admin_auctioneer_and_bidder(client, headers, auction_id
         assert first["attributes"] == {"Club": "Reds"}
     spectator = client.post("/api/v1/auth/login", json={"username": "watch"}).json()
     res = client.get(url, headers={"Authorization": f"Bearer {spectator['access_token']}"})
-    assert res.status_code == 403
+    assert res.status_code == 200  # spectators see the player pool too (SPEC 4.9)
+    assert [p["name"] for p in res.json()["players"]] == ["Kiran", "Asha"]
     assert client.get(url).status_code == 401

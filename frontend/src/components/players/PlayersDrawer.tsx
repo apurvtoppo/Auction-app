@@ -7,7 +7,7 @@ import { SKINS, type SkinName } from '../live/skins'
 import { PlayerTable } from './PlayerTable'
 
 /**
- * A "Players" button for the top bar of the auctioneer and bidder screens. It opens a side
+ * A "Players" button for the top bar of the auctioneer, bidder and spectator screens. It opens a side
  * panel with every player in the auction, refreshed every few seconds while open, without
  * leaving the live screen.
  */
