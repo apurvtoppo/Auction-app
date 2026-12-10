@@ -1,5 +1,6 @@
-# Cognizant Football League Auction: Product Spec (v1.5)
+# Cognizant Football League Auction: Product Spec (v1.6)
 
+> v1.6 (10 Dec 2026): a full-width bidder screen for PCs (section 6.1), with a formation each team picks for its squad pitch. The side size follows the admin's minimum squad; the rest of the maximum squad are substitutes.
 > v1.5 (10 Dec 2026): the app is the **Cognizant Football League Auction**, and all sample and demo data is football (30 demo players). Every player is on a **60-second clock** that restarts on each bid; the last 6 seconds show Going 1, Going 2, Going 3, then SOLD (the Going button is gone). Sell player and Unsold work at any time. A pop-up shows all of a player's details, and a live ticker sits above the chat.
 > v1.4 (29 Nov 2026): the admin edits and deletes user profiles; player photos and team logos (section 4.9); any picture format and size for photos, logos and backgrounds.
 > v1.1 (28 Nov 2026): includes Preeti's auction rules and her answers to the open questions.
@@ -109,6 +110,7 @@ A web app to run the **Cognizant Football League Auction**: a fun, live mock auc
 **Admin:** auctions list with Edit and Delete (only a draft or completed auction can be deleted, after a confirm; it removes its players, teams, bids and chat); auction setup (points, increment, timer, squad and tier limits, theme); import wizard; players section; users and roles; background picture; teams; live monitor; results and export.
 **Auctioneer:** current player (large); status (Showing / Bidding / Going 1 / 2 / 3 / Sold-pending); the clock; current high bid and team; bid feed. Buttons: Show next player, Start bid, Sell player, Unsold, Undo bid, Pause, Unsold round, End auction.
 **Bidder:** current player card, status and clock, current price, one big **Bid +X** button (disabled with the reason shown when the team can't bid), own points and squad, rename own team.
+**Bidder on a PC** (screens 1280 px wide or more; phones keep the one-column view): see section 6.1.
 **Spectator:** current player, bid ticker, all teams.
 **Everyone:**
 - **Player details pop-up**: the player on stage (and every name in the player list) has a "View full details" button that opens a pop-up with the photo, position, tier, base points, captain flag, status and every extra column, nothing cut short.
@@ -116,6 +118,15 @@ A web app to run the **Cognizant Football League Auction**: a fun, live mock auc
 - **Live ticker** just above the chat: short automatic lines on what is happening, newest first (auction started, player up next, bidding open, each bid, Going calls, SOLD, sold to a team, unsold, bid undone, pause and resume, unsold round, auction ended). It is kept in the server's memory, so a restart empties it.
 - **Team panel**: every team's points left and squad, with the points paid for each player.
 - **Chat window**: anyone in the auction can post. Spectators can chat too. The admin can delete messages and mute a user.
+
+### 6.1 Bidder screen on a PC
+- **League table strip** across the top: every team's points left, squad size and tier slots. The team holding the top bid and the bidder's own team are marked.
+- **Left:** the bidder's team (rename, logo), a **budget planner** (points left, max bid now, points per slot still needed, and "if you win at X": points left, next max bid, players still needed), the **squad on a football pitch**, and **scout notes**.
+- **Squad pitch:** the number of players on the pitch is the admin's **minimum squad** (2 to 11 a side; with no minimum set, the maximum squad, up to 11). The rest of the **maximum squad** sits on a **bench** as substitutes. For example, min 7 and max 10 gives a 7-a-side pitch and 3 substitutes; min 11 and max 15 gives 11 a side and 4 substitutes. Bought players sit in their positions (Goalkeeper, Defender, Midfielder, Forward, read from the player's category) in the team's **formation**; players beyond the formation's places for their position, or with no football position, go to the bench. Each team's bidder picks its own formation from the shapes that fit the side size (for 7 a side: 2-3-1 by default, 3-2-1, 2-2-2, 3-1-2; for 11 a side: 4-3-3 by default, 4-4-2, 4-2-3-1, 3-5-2, 3-4-3, 5-3-2). If the admin changes the squad size, a pick that no longer fits falls back to that size's default. The player on stage shows in yellow where they would fit (on the bench if the pitch places are full). The formation is a guide only, never a bidding rule.
+- **Scout notes** for the player on stage: whether the team can afford the next bid, whether it has a slot in the player's tier, whether it needs the position in its formation, how many players of that position are still to come, and what that tier has sold for so far.
+- **Centre:** the Going banner, the player card, a **bidding war chart** (each bid on this player as a step chart in team colours), a **rivals board** (each team's points left, max bid, tier slots left, and whether it can make the next bid), then the live ticker above the chat.
+- **Right, pinned while the page scrolls:** the **bid dock**: current bid, a **countdown ring** that drains round the Bid button (green, amber, then red) with three Going dots, the keyboard shortcut (**Space** or **B** bids, except while typing), and a one-click "outbid, bid again" bar. Below it, **coming up next**: the next 5 players in the order, each with a star for the bidder's **watchlist** (kept in that browser).
+- **Alerts when in another tab** (the bidder switches them on): the tab title flashes and, if the browser allows, a desktop notification appears when the team is outbid or a starred player comes on stage.
 
 ## 7. Realtime behaviour
 - All connected clients see state changes within about 1 second via WebSocket.

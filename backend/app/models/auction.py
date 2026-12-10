@@ -136,6 +136,8 @@ class Team(Base):
         ForeignKey("stored_images.id", ondelete="SET NULL"), nullable=True
     )
     points_budget: Mapped[int] = mapped_column(Integer)
+    # The bidder's chosen formation for the squad pitch (services/formation.py). Guide only.
+    formation: Mapped[str] = mapped_column(String(10), default="4-3-3", server_default="4-3-3")
     owner_user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

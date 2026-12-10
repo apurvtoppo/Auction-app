@@ -45,6 +45,8 @@ export interface TeamPlayer {
   id: number
   name: string
   tier: string
+  /** The player's position or category, e.g. Goalkeeper. */
+  category?: string
   points: number
   is_captain: boolean
 }
@@ -61,6 +63,14 @@ export interface Team {
   points_left: number
   owner_user_id: number | null
   owner_name: string | null
+  /** The team's formation for the squad pitch, e.g. 2-3-1 (a guide, not a rule). */
+  formation?: string
+  /** Formations that fit the side size; the default is first. */
+  formation_options?: string[]
+  /** Players on the pitch: the admin's minimum squad (2 to 11 a side). */
+  side_size?: number
+  /** Bench places: maximum squad minus the side size. */
+  substitutes?: number
   players: TeamPlayer[]
 }
 
@@ -127,6 +137,10 @@ export function assignCaptain(auctionId: number, playerId: number, teamId: numbe
 
 export function myTeams(): Promise<Team[]> {
   return apiFetch<Team[]>('/me/teams')
+}
+
+export function setMyTeamFormation(teamId: number, formation: string): Promise<Team> {
+  return apiFetch<Team>(`/me/teams/${teamId}/formation`, { method: 'PUT', body: json({ formation }) })
 }
 
 export function renameMyTeam(teamId: number, name: string): Promise<Team> {

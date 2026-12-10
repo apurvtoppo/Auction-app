@@ -630,3 +630,36 @@ def test_state_survives_in_the_database(w: World, db: Session) -> None:
 )
 def test_max_bid(left: int, squad: int, minimum: int, lowest: int, expected: int) -> None:
     assert max_bid(left, squad, minimum, lowest) == expected
+
+
+@pytest.mark.parametrize(
+    ("category", "code"),
+    [("Goalkeeper", "GK"), ("centre-back", "DEF"), (" Midfielder ", "MID"), ("Striker", "FWD")],
+)
+def test_position_of(category: str, code: str) -> None:
+    from app.services.formation import position_of
+
+    assert position_of(category) == code
+    assert position_of("Batter") is None
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "side", "subs", "default"),
+    [
+        (7, 10, 7, 3, "2-3-1"),
+        (6, 10, 6, 4, "2-2-1"),
+        (11, 15, 11, 4, "4-3-3"),
+        (0, 5, 5, 0, "2-1-1"),
+        (14, 18, 11, 7, "4-3-3"),
+    ],
+)
+def test_side_size_follows_minimum_squad(
+    low: int, high: int, side: int, subs: int, default: str
+) -> None:
+    from app.services import formation
+
+    assert formation.side_size(low, high) == side
+    assert formation.substitutes(low, high) == subs
+    assert formation.resolve("4-4-2" if side != 11 else None, low, high) == default
+    for name in formation.formations_for(low, high):
+        assert sum(formation.shape(name).values()) == side

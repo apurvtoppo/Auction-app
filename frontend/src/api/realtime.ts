@@ -91,6 +91,14 @@ export interface LiveState {
   going_call: number | null
   /** The live ticker, newest first. */
   ticker: TickerItem[]
+  /** The next players in the first-round order (up to 5). */
+  upcoming: LivePlayer[]
+  /** Lowest base points among players still to come (used in the max-bid rule). */
+  lowest_base_to_come: number
+  /** Players still to come by position (GK, DEF, MID, FWD). */
+  to_come_by_position: Record<string, number>
+  /** Each team's view of the next bid while a player is on stage (the rivals board). */
+  rivals: TeamBidView[]
   /** Newest first. */
   bids: LiveBid[]
   timer: TimerState
@@ -98,6 +106,13 @@ export interface LiveState {
   unsold_pool: LivePlayer[]
   can_open_unsold_round: boolean
   teams: Team[]
+}
+
+export interface TeamBidView {
+  team_id: number
+  can_bid: boolean
+  max_bid: number
+  reason: string | null
 }
 
 export interface BidEligibility {

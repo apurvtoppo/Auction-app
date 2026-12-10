@@ -264,7 +264,14 @@ def test_captain_joins_team_at_zero_points(client, headers, auction_id) -> None:
     t = client.get(f"{API}/auctions/{auction_id}/teams", headers=headers).json()[0]
     assert t["points_left"] == 1000
     assert t["players"] == [
-        {"id": cap["id"], "name": "Cap", "tier": "A", "points": 0, "is_captain": True}
+        {
+            "id": cap["id"],
+            "name": "Cap",
+            "tier": "A",
+            "category": "",
+            "points": 0,
+            "is_captain": True,
+        }
     ]
 
     res = assign(client, headers, auction_id, cap["id"], None)

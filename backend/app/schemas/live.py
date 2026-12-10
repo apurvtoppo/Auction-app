@@ -46,6 +46,16 @@ class TimerState(BaseModel):
     server_time_ms: int
 
 
+class TeamBidView(BaseModel):
+    """Whether a team could make the next bid on the player on stage (the rivals board).
+    Points and squads are public in the auction, so every screen may see this."""
+
+    team_id: int
+    can_bid: bool
+    max_bid: int = Field(description="Most the team may bid and still fill its minimum squad")
+    reason: str | None
+
+
 class BotsState(BaseModel):
     """'Simulate bidders' (SPEC.md section 8): bots bid for teams with no connected owner."""
 
@@ -89,6 +99,19 @@ class LiveState(BaseModel):
     can_open_unsold_round: bool
     teams: list[TeamOut]
     ticker: list[TickerItem] = Field(default_factory=list, description="Newest first")
+    upcoming: list[PlayerOut] = Field(
+        default_factory=list, description="The next players in the first-round order (up to 5)"
+    )
+    lowest_base_to_come: int = Field(
+        default=0, description="Lowest base points among players still to come (max-bid rule)"
+    )
+    to_come_by_position: dict[str, int] = Field(
+        default_factory=dict,
+        description="Players still to come (not on stage) by position: GK, DEF, MID, FWD",
+    )
+    rivals: list[TeamBidView] = Field(
+        default_factory=list, description="Each team's bid view while a player is on stage"
+    )
 
 
 class BidEligibility(BaseModel):
