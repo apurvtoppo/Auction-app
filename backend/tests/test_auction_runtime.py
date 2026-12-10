@@ -59,12 +59,14 @@ def test_concurrent_bids_first_valid_one_wins(db: Session, setup) -> None:
     assert not isinstance(first, Exception)
     assert isinstance(second, ConflictError)
     assert second.detail == "You were outbid. The next bid is 110 points."
-    assert [e.type for e in events] == [
+    # The clock task may run on (fake sleeps are instant); leave its Going and close out.
+    actions = [e for e in events if e.type not in (EventType.GOING, EventType.BIDDING_CLOSED)]
+    assert [e.type for e in actions] == [
         EventType.LOT_SHOWN,
         EventType.LOT_STARTED,
         EventType.BID_PLACED,
     ]
-    assert events[-1].state["high_bid"]["amount"] == 100
+    assert actions[-1].state["high_bid"]["amount"] == 100
 
 
 def test_many_concurrent_bids_are_processed_in_order(db: Session, setup) -> None:
@@ -93,7 +95,6 @@ def test_background_timer_closes_bidding(db: Session, setup) -> None:
     auction_id, (b0, _) = setup
     auction = db.get(Auction, auction_id)
     assert auction is not None
-    auction.timer_enabled = True
     auction.timer_seconds = 20
     db.commit()
     clock = FakeClock()
@@ -114,20 +115,41 @@ def test_background_timer_closes_bidding(db: Session, setup) -> None:
     assert clock.now_ms() >= 1_800_000_000_000 + 20_000
 
 
-def test_going_cancels_the_timer_task(db: Session, setup) -> None:
+def test_clock_task_announces_going_calls_then_closes(db: Session, setup) -> None:
     auction_id, (b0, _) = setup
     auction = db.get(Auction, auction_id)
     assert auction is not None
-    auction.timer_enabled = True
+    auction.timer_seconds = 60
     db.commit()
+    runtime, events = make_runtime(db, FakeClock())
+
+    async def scenario() -> None:
+        await runtime.run(auction_id, db, lambda s: s.show_player(auction_id, None))
+        await runtime.run(auction_id, db, lambda s: s.start_bid(auction_id))
+        await runtime.run(auction_id, db, lambda s: s.place_bid(auction_id, b0, 100))
+        task = runtime.timer_task(auction_id)
+        assert task is not None
+        await task
+
+    asyncio.run(scenario())
+    tail = events[-4:]
+    assert [e.type for e in tail] == [EventType.GOING] * 3 + [EventType.BIDDING_CLOSED]
+    assert [e.state["going_call"] for e in tail[:3]] == [1, 2, 3]
+    assert tail[0].state["ticker"][0]["text"].startswith("Going 1... ")
+
+
+def test_a_bid_replaces_the_clock_task(db: Session, setup) -> None:
+    auction_id, (b0, b1) = setup
     runtime, _ = make_runtime(db, FakeClock())
 
     async def scenario() -> None:
         await runtime.run(auction_id, db, lambda s: s.show_player(auction_id, None))
         await runtime.run(auction_id, db, lambda s: s.start_bid(auction_id))
-        assert runtime.timer_task(auction_id) is not None
+        first = runtime.timer_task(auction_id)
         await runtime.run(auction_id, db, lambda s: s.place_bid(auction_id, b0, 100))
-        await runtime.run(auction_id, db, lambda s: s.going(auction_id))
+        second = runtime.timer_task(auction_id)
+        assert first is not None and second is not None and first is not second
+        await runtime.run(auction_id, db, lambda s: s.sell(auction_id))
         assert runtime.timer_task(auction_id) is None
         await runtime.shutdown()
 

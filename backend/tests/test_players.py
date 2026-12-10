@@ -30,13 +30,13 @@ def patch(client, headers, auction_id, player_id, body):
 
 
 def test_admin_edits_tier_base_points_and_captain(client, headers, auction_id) -> None:
-    player = add(client, headers, auction_id, tier="gold", category="Batter").json()
+    player = add(client, headers, auction_id, tier="gold", category="Forward").json()
     assert player["tier"] == "Gold" and player["position"] == 1
 
     res = patch(client, headers, auction_id, player["id"], {"tier": "silver", "base_points": 75})
     assert res.status_code == 200, res.text
     assert res.json()["tier"] == "Silver" and res.json()["base_points"] == 75
-    assert res.json()["category"] == "Batter"  # untouched
+    assert res.json()["category"] == "Forward"  # untouched
 
     res = patch(client, headers, auction_id, player["id"], {"is_captain": True})
     assert res.json()["is_captain"] is True and res.json()["base_points"] == 75

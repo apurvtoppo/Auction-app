@@ -50,24 +50,22 @@ def test_increment_change_is_broadcast(w: World) -> None:
 
 def test_timer_change_is_broadcast(w: World) -> None:
     with socket(w, w.bidders[0]) as bidder:
-        assert settings(w, w.auctioneer, timer_enabled=True, timer_seconds=30).status_code == 200
+        assert settings(w, w.auctioneer, timer_seconds=30).status_code == 200
         state = until(bidder, "settings_changed")["state"]
-    assert state["timer_enabled"] is True
+    assert state["timer_enabled"] is True  # every player is on the clock
     assert state["timer_seconds"] == 30
 
 
 def test_timer_cannot_change_while_a_player_is_up(w: World) -> None:
     w.ok("show-player")
-    res = settings(w, w.auctioneer, timer_enabled=True)
+    res = settings(w, w.auctioneer, timer_seconds=45)
     assert res.status_code == 409
     assert res.json()["detail"] == "The timer can be changed between players, not during one."
 
 
-def test_late_bid_reset_can_change_during_a_player(w: World) -> None:
-    w.rules(timer_enabled=True, timer_seconds=30)
-    w.ok("show-player")
-    res = settings(w, w.auctioneer, late_bid_reset_enabled=True, late_bid_reset_seconds=5)
-    assert res.status_code == 200, res.text
+def test_timer_switch_and_late_bid_reset_are_gone(w: World) -> None:
+    for body in ({"timer_enabled": False}, {"late_bid_reset_seconds": 5}):
+        assert settings(w, w.auctioneer, **body).status_code == 422
 
 
 def test_spectators_and_bidders_cannot_change_settings(w: World) -> None:

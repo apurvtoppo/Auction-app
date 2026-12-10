@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.models.auction import AuctionPhase, AuctionStatus
 from app.schemas.auction import PlayerOut, TeamOut
+from app.services.ticker import TickerItem
 
 
 class BidIn(BaseModel):
@@ -77,13 +78,17 @@ class LiveState(BaseModel):
     player: PlayerOut | None
     high_bid: HighBid | None
     next_amount: int | None = Field(description="The only amount the next bid can be")
-    sold_pending: bool = Field(description="Bidding closed with a high bid; waiting for Sell")
+    sold_pending: bool = Field(description="The clock ran out with a high bid; waiting for Sell")
+    going_call: int | None = Field(
+        default=None, description="1, 2 or 3 in the last 6 seconds of the clock, with a high bid"
+    )
     bids: list[BidOut] = Field(description="Bids on the player on stage, newest first")
     timer: TimerState
     players_left: int = Field(description="Players not yet up in the first round")
     unsold_pool: list[PlayerOut]
     can_open_unsold_round: bool
     teams: list[TeamOut]
+    ticker: list[TickerItem] = Field(default_factory=list, description="Newest first")
 
 
 class BidEligibility(BaseModel):

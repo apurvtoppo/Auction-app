@@ -88,17 +88,10 @@ export function RulesCard({ auction, hasTeams }: { auction: AuctionRules; hasTea
       </Group>
 
       <Group title="Timer">
-        <Toggle label="Use a timer for each player" checked={d.timerEnabled} disabled={ended} onChange={(v) => set('timerEnabled', v)} />
+        <NumberField label="Seconds per player" value={d.timerSeconds} disabled={ended} onChange={(v) => set('timerSeconds', v)} />
         <p className="text-sm text-slate-500">
-          {d.timerEnabled ? 'The server runs the clock. The auctioneer still presses Sell player.' : 'Manual: bidding ends with Going 1, 2, 3 and Sell player.'}
+          Every player is on the clock (60 seconds by default). Each bid restarts it. The last 6 seconds show Going 1, Going 2, Going 3, then SOLD. The auctioneer still presses Sell player.
         </p>
-        {d.timerEnabled && (
-          <>
-            <NumberField label="Seconds per player" value={d.timerSeconds} disabled={ended} onChange={(v) => set('timerSeconds', v)} />
-            <Toggle label="Reset the clock when a bid lands late" checked={d.lateReset} disabled={ended} onChange={(v) => set('lateReset', v)} />
-            {d.lateReset && <NumberField label="Reset to (seconds)" value={d.lateResetSeconds} disabled={ended} onChange={(v) => set('lateResetSeconds', v)} />}
-          </>
-        )}
       </Group>
 
       <Group title="Look">

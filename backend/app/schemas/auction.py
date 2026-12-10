@@ -32,10 +32,9 @@ class AuctionRulesUpdate(BaseModel):
         default=False, description="Also set every existing team's points to starting_points"
     )
     increment: int | None = Field(default=None, ge=1, le=1_000_000)
-    timer_enabled: bool | None = None
-    timer_seconds: int | None = Field(default=None, ge=5, le=600)
-    late_bid_reset_enabled: bool | None = None
-    late_bid_reset_seconds: int | None = Field(default=None, ge=1, le=600)
+    timer_seconds: int | None = Field(
+        default=None, ge=5, le=600, description="Seconds on the clock per player (default 60)"
+    )
     min_players: int | None = Field(default=None, ge=0, le=100)
     max_players: int | None = Field(default=None, ge=1, le=100)
     tier_limits: dict[str, int] | None = None
@@ -47,10 +46,9 @@ class BiddingSettingsUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     increment: int | None = Field(default=None, ge=1, le=1_000_000)
-    timer_enabled: bool | None = None
-    timer_seconds: int | None = Field(default=None, ge=5, le=600)
-    late_bid_reset_enabled: bool | None = None
-    late_bid_reset_seconds: int | None = Field(default=None, ge=1, le=600)
+    timer_seconds: int | None = Field(
+        default=None, ge=5, le=600, description="Seconds on the clock per player (default 60)"
+    )
 
 
 class AuctionOut(BaseModel):

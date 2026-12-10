@@ -8,28 +8,25 @@ export interface Control {
   hint: string | null
 }
 
-const GOING_NEXT = { bidding: 'Going 1', going_1: 'Going 2', going_2: 'Going 3' } as const
-
 /**
  * The auctioneer's main buttons in stage order, with whether each one makes sense right now.
- * This only shapes the buttons: the server still checks every action.
+ * The 60-second clock replaces the old Going button (SPEC v1.5): Sell player (once someone has
+ * bid) and Unsold work at any time while a player is on stage. The server checks every action.
  */
 export function stageControls(live: LiveState): Control[] {
   const isLive = live.status === 'live'
   const onStage = live.player !== null
   const hasBids = live.bids.length > 0
   const phase = live.phase
-  const goingLabel = phase in GOING_NEXT ? GOING_NEXT[phase as keyof typeof GOING_NEXT] : phase === 'going_3' ? 'Going 3 done' : 'Going 1'
-  const goingReady = phase === 'bidding' || phase === 'going_1' || phase === 'going_2'
+  const started = onStage && phase !== 'showing' && phase !== 'idle'
   const paused = live.status === 'paused'
   // While paused every button is off for the same reason, so say that instead of a stage hint.
   const off = (why: string | null, ok: boolean) => (ok ? null : paused ? 'Paused: press Resume' : why)
 
   const startBidOk = isLive && phase === 'showing'
-  const goingOk = isLive && goingReady && hasBids
-  const sellOk = isLive && live.sold_pending
-  const unsoldOk = isLive && onStage && !hasBids
-  const undoOk = isLive && hasBids && phase !== 'showing' && phase !== 'idle'
+  const sellOk = isLive && started && hasBids
+  const unsoldOk = isLive && onStage
+  const undoOk = isLive && hasBids && started
 
   return [
     {
@@ -39,29 +36,16 @@ export function stageControls(live: LiveState): Control[] {
       hint: off(onStage ? 'Bidding has started' : 'Show a player first', startBidOk),
     },
     {
-      action: CONTROL_ACTIONS.going,
-      label: goingLabel,
-      enabled: goingOk,
-      hint: off(
-        phase === 'idle' || phase === 'showing'
-          ? 'Start bid first'
-          : phase === 'going_3' || phase === 'closed'
-            ? 'Press Sell player'
-            : 'Waiting for a bid',
-        goingOk,
-      ),
-    },
-    {
       action: CONTROL_ACTIONS.sell,
       label: 'Sell player',
       enabled: sellOk,
-      hint: off(hasBids ? 'After Going 3' : 'No bids yet', sellOk),
+      hint: off(!onStage ? 'No player on stage' : started ? 'No bids yet' : 'Start bid first', sellOk),
     },
     {
       action: CONTROL_ACTIONS.unsold,
       label: 'Unsold',
       enabled: unsoldOk,
-      hint: off(hasBids ? 'Has bids: undo them first' : 'No player on stage', unsoldOk),
+      hint: off('No player on stage', unsoldOk),
     },
     {
       action: CONTROL_ACTIONS.undoBid,

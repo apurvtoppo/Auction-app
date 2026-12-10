@@ -251,7 +251,7 @@ def test_admin_can_control_too(w: World) -> None:
 
 def test_service_errors_come_back_as_error_replies(w: World) -> None:
     with socket(w, w.auctioneer) as host:
-        reply = command(host, {"type": "action", "action": "going"})
+        reply = command(host, {"type": "action", "action": "sell"})
     assert reply["type"] == "error"
     assert reply["status"] == 409
 
@@ -443,7 +443,7 @@ def test_control_actions_are_service_methods() -> None:
 
 
 def test_screens_get_timer_ticks_while_the_clock_runs(client, users) -> None:
-    world = make_world(client, users, timer_enabled=True, timer_seconds=30)
+    world = make_world(client, users, timer_seconds=30)
     world.ok("show-player")
     with socket(world, world.spectator) as ws:
         world.ok("start-bid")

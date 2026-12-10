@@ -2,7 +2,8 @@
 
 It creates, through the normal services so every rule is checked:
 - 5 users with known PINs: 1 auctioneer, 3 bidders, 1 spectator (the admin comes from .env);
-- 1 draft auction with 10 players in tiers A, B and C, and squad and tier limits;
+- 1 draft football auction with 30 players (goalkeepers, defenders, midfielders, forwards) in
+  tiers A, B and C, and squad and tier limits;
 - 3 teams, each owned by one of the bidders.
 
 Running it again resets the demo users' PINs and roles. With `reset=True` the demo auction is
@@ -24,7 +25,7 @@ from app.services.player_service import PlayerService
 from app.services.team_service import TeamService
 from app.services.user_service import UserService
 
-DEMO_AUCTION_NAME = "Demo auction"
+DEMO_AUCTION_NAME = "Cognizant Football League Auction (demo)"
 
 
 @dataclass(frozen=True)
@@ -47,34 +48,54 @@ DEMO_USERS = (AUCTIONEER, *BIDDERS, SPECTATOR)
 
 # (name, colour, logo); team i is owned by BIDDERS[i].
 TEAMS = (
-    ("Mumbai Mavericks", "#2563eb", "🦈"),
-    ("Delhi Dynamos", "#dc2626", "🔥"),
-    ("Chennai Chargers", "#ca8a04", "⚡"),
+    ("Mumbai Mariners FC", "#2563eb", "⚓"),
+    ("Delhi Thunder FC", "#dc2626", "⚡"),
+    ("Chennai Tuskers FC", "#ca8a04", "🐘"),
 )
 
-# Tier A players cost the most, and each team may hold only one of them.
+# 30 football players: (name, position, tier, base points, country, age, preferred foot).
+# Tier A players cost the most, and each team may hold at most two of them.
 PLAYERS = (
-    ("Arjun Rao", "Batter", "A", 200, "India"),
-    ("Kabir Mehta", "Bowler", "A", 200, "India"),
-    ("Liam Foster", "All-rounder", "A", 200, "England"),
-    ("Rohan Iyer", "Wicketkeeper", "B", 100, "India"),
-    ("Sam Okafor", "Bowler", "B", 100, "South Africa"),
-    ("Vikram Shah", "Batter", "B", 100, "India"),
-    ("Noah Williams", "All-rounder", "B", 100, "Australia"),
-    ("Dev Patel", "Batter", "C", 50, "India"),
-    ("Imran Qureshi", "Bowler", "C", 50, "Pakistan"),
-    ("Tom Becker", "Bowler", "C", 50, "New Zealand"),
+    ("Rafael Costa", "Forward", "A", 200, "Brazil", 26, "Right"),
+    ("Arjun Menon", "Midfielder", "A", 200, "India", 24, "Right"),
+    ("Kai Lindqvist", "Defender", "A", 200, "Sweden", 28, "Left"),
+    ("Mateo Herrera", "Forward", "A", 200, "Argentina", 23, "Left"),
+    ("Yusuf Adeyemi", "Midfielder", "A", 200, "Nigeria", 25, "Right"),
+    ("Lukas Brandt", "Goalkeeper", "A", 200, "Germany", 29, "Right"),
+    ("Sunil Thapa", "Forward", "B", 100, "Nepal", 22, "Right"),
+    ("Tomas Novak", "Defender", "B", 100, "Czechia", 27, "Right"),
+    ("Hiro Tanaka", "Midfielder", "B", 100, "Japan", 24, "Both"),
+    ("Pierre Lambert", "Midfielder", "B", 100, "France", 30, "Left"),
+    ("Daniel Mensah", "Defender", "B", 100, "Ghana", 26, "Right"),
+    ("Vikram Bhutia", "Goalkeeper", "B", 100, "India", 31, "Right"),
+    ("Luis Ortega", "Forward", "B", 100, "Spain", 21, "Left"),
+    ("Sean Gallagher", "Defender", "B", 100, "Ireland", 29, "Right"),
+    ("Omar Haddad", "Midfielder", "B", 100, "Morocco", 23, "Right"),
+    ("Jae-won Park", "Forward", "B", 100, "South Korea", 25, "Right"),
+    ("Nikhil Fernandes", "Midfielder", "B", 100, "India", 22, "Left"),
+    ("Marco Rossi", "Defender", "B", 100, "Italy", 32, "Right"),
+    ("Aditya Rawat", "Forward", "C", 50, "India", 20, "Right"),
+    ("Ben Whitaker", "Goalkeeper", "C", 50, "England", 24, "Left"),
+    ("Joel Pinto", "Defender", "C", 50, "India", 21, "Right"),
+    ("Samuel Okoro", "Midfielder", "C", 50, "Nigeria", 19, "Right"),
+    ("Ravi Lalremsanga", "Forward", "C", 50, "India", 23, "Left"),
+    ("Erik Johansen", "Defender", "C", 50, "Norway", 27, "Right"),
+    ("Carlos Mendes", "Midfielder", "C", 50, "Portugal", 20, "Right"),
+    ("Imran Siddiqui", "Defender", "C", 50, "India", 25, "Left"),
+    ("Ahmed Karim", "Midfielder", "C", 50, "Egypt", 22, "Right"),
+    ("Liam Doyle", "Forward", "C", 50, "Scotland", 24, "Right"),
+    ("Kevin D'Souza", "Goalkeeper", "C", 50, "India", 26, "Right"),
+    ("Tariq Al-Sayed", "Defender", "C", 50, "Qatar", 21, "Left"),
 )
 
 RULES = AuctionRulesUpdate(
     theme="ipl",
-    starting_points=1000,
+    starting_points=2000,
     increment=20,
-    timer_enabled=False,
-    timer_seconds=30,
-    min_players=3,
-    max_players=4,
-    tier_limits={"A": 1, "B": 2, "C": 2},
+    timer_seconds=60,
+    min_players=6,
+    max_players=10,
+    tier_limits={"A": 2, "B": 4, "C": 5},
 )
 
 
@@ -123,7 +144,7 @@ class DemoSeedService:
     def _build_auction(self, users: list[User]) -> Auction:
         auction = self.auctions.create(DEMO_AUCTION_NAME, {})
         auction = self.auctions.update_rules(auction.id, RULES)
-        for name, category, tier, base, country in PLAYERS:
+        for name, category, tier, base, country, age, foot in PLAYERS:
             self.players.add_player(
                 auction.id,
                 PlayerCreate(
@@ -131,7 +152,7 @@ class DemoSeedService:
                     category=category,
                     tier=tier,
                     base_points=base,
-                    attributes={"Country": country},
+                    attributes={"Country": country, "Age": str(age), "Preferred foot": foot},
                 ),
             )
         by_name = {u.username: u for u in users}

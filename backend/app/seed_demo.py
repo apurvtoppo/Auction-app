@@ -1,7 +1,7 @@
 """Set up the dress-rehearsal demo auction. Run with `python -m app.seed_demo [--reset]`.
 
 Creates the admin from .env if missing, the 5 demo users with known PINs, and a draft
-"Demo auction" with 10 players and 3 teams. `--reset` deletes the demo auction and makes it
+football demo auction with 30 players and 3 teams. `--reset` deletes the demo auction and makes it
 again, which is how you rehearse a second time.
 """
 

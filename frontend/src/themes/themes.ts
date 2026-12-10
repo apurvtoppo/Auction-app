@@ -1,4 +1,4 @@
-// The four auction themes (SPEC.md section 8): Classic, IPL-style, Quiz-show, Retro-arcade.
+// The four auction themes (SPEC.md section 8): Classic, Stadium Lights (league style), Quiz-show, Retro-arcade.
 //
 // Each role screen keeps its own layout. It is drawn from one "base" colour family and one
 // "accent" family (the auctioneer stage uses zinc + amber, the bidder phone emerald + amber,
@@ -46,7 +46,7 @@ export const THEMES: Record<ThemeId, ThemeDef> = {
   },
   ipl: {
     id: 'ipl',
-    label: 'IPL-style',
+    label: 'Stadium Lights',
     blurb: 'Night-match navy with saffron, bold condensed type.',
     displayFont: "'Oswald', 'Arial Narrow', ui-sans-serif, sans-serif",
     base: { from: 'blue', chroma: 0.55 },

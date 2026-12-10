@@ -30,8 +30,6 @@ def _setup(client: TestClient, users) -> World:
     w.bid_ok(1, 50)
     w.bid_ok(2, 60)
     w.bid_ok(1, 70)
-    for _ in range(3):
-        w.ok("going")
     w.ok("sell")  # Bala to team 1 for 70
     w.ok("show-player")
     w.ok("unsold")  # Chen

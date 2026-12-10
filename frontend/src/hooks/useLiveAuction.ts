@@ -45,8 +45,8 @@ export function useLiveAuction(auctionId: number | null): LiveAuction {
   return { ...socket, run, busy, error, clearError }
 }
 
-/** Whole seconds left on the server's clock, redrawn while it runs. Null when off. */
-export function useCountdown(live: Pick<AuctionSocket, 'timer' | 'clockOffsetMs'>): number | null {
+/** Milliseconds left on the server's clock, redrawn while it runs. Null with no clock. */
+export function useClockMs(live: Pick<AuctionSocket, 'timer' | 'clockOffsetMs'>): number | null {
   const running = Boolean(live.timer?.running)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -54,8 +54,47 @@ export function useCountdown(live: Pick<AuctionSocket, 'timer' | 'clockOffsetMs'
     const id = setInterval(() => setNow(Date.now()), 200)
     return () => clearInterval(id)
   }, [running])
-  const ms = remainingMs(live.timer, live.clockOffsetMs, now)
+  return remainingMs(live.timer, live.clockOffsetMs, now)
+}
+
+/** Whole seconds left on the server's clock, redrawn while it runs. Null with no clock. */
+export function useCountdown(live: Pick<AuctionSocket, 'timer' | 'clockOffsetMs'>): number | null {
+  const ms = useClockMs(live)
   return ms === null ? null : Math.ceil(ms / 1000)
+}
+
+/** The last 6 seconds of the clock are called Going 1 (6 s), Going 2 (4 s), Going 3 (2 s). */
+export const GOING_WINDOW_MS = 6000
+
+/**
+ * Going 1, 2 or 3 for the clock as shown on this screen, the same rule the server uses
+ * (auction_timer.going_call). Only while bidding is open and someone has bid.
+ */
+export function goingCall(live: LiveState, ms: number | null): 1 | 2 | 3 | null {
+  if (live.status !== 'live' || !live.high_bid || ms === null || ms <= 0) return null
+  if (live.phase !== 'bidding' && !live.phase.startsWith('going_')) return null
+  if (ms <= 2000) return 3
+  if (ms <= 4000) return 2
+  if (ms <= GOING_WINDOW_MS) return 1
+  return null
+}
+
+/** The clock for a role screen: seconds left, the Going call and how full the clock is. */
+export interface Clock {
+  seconds: number | null
+  call: 1 | 2 | 3 | null
+  /** 0 to 1: the share of the clock still left. */
+  fraction: number | null
+}
+
+export function useAuctionClock(live: LiveState, socket: Pick<AuctionSocket, 'timer' | 'clockOffsetMs'>): Clock {
+  const ms = useClockMs(socket)
+  const total = live.timer_seconds * 1000
+  return {
+    seconds: ms === null ? null : Math.ceil(ms / 1000),
+    call: goingCall(live, ms),
+    fraction: ms === null || total <= 0 ? null : Math.max(0, Math.min(1, ms / total)),
+  }
 }
 
 export type Outcome =
@@ -95,13 +134,14 @@ export interface PhaseInfo {
 }
 
 /** The words every screen uses for the auction's status (SPEC.md section 6). */
-export function phaseInfo(live: LiveState): PhaseInfo {
+export function phaseInfo(live: LiveState, call: 1 | 2 | 3 | null = null): PhaseInfo {
   if (live.status === 'draft') return { label: 'Not started yet', tone: 'waiting' }
   if (live.status === 'completed') return { label: 'Auction over', tone: 'done' }
   if (live.status === 'paused') return { label: 'Paused', tone: 'paused' }
   if (live.sold_pending && live.high_bid) {
     return { label: `SOLD to ${live.high_bid.team_name} (pending)`, tone: 'closed' }
   }
+  if (call !== null) return { label: `Going ${call}`, tone: 'going' }
   switch (live.phase) {
     case 'idle':
       return { label: 'Waiting for the next player', tone: 'waiting' }

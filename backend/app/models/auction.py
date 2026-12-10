@@ -76,9 +76,10 @@ class Auction(Base):
     sounds_enabled: Mapped[bool] = mapped_column(default=True, server_default=true())
     starting_points: Mapped[int] = mapped_column(Integer, default=1000)
     increment: Mapped[int] = mapped_column(Integer, default=10)
-    timer_enabled: Mapped[bool] = mapped_column(default=False)
-    timer_seconds: Mapped[int] = mapped_column(Integer, default=30)
-    # None means late bids never add time (the default in SPEC 4.5).
+    # Since SPEC v1.5 every player is on the clock; `timer_enabled` is kept for old databases.
+    timer_enabled: Mapped[bool] = mapped_column(default=True)
+    timer_seconds: Mapped[int] = mapped_column(Integer, default=60)
+    # Not used since SPEC v1.5 (every bid restarts the clock at the full time).
     late_bid_reset_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     min_players: Mapped[int] = mapped_column(Integer, default=0)
     max_players: Mapped[int] = mapped_column(Integer, default=15)

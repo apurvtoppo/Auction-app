@@ -64,8 +64,6 @@ def test_auctioneer_sets_order_and_show_next_follows_it(client, users) -> None:
     assert w.ok("show-player")["player"]["name"] == "Bala"
     w.ok("start-bid")
     w.bid_ok(0, 50)
-    for _ in range(3):
-        w.ok("going")
     w.ok("sell")
     after = client.get(url, headers=w.admin).json()
     assert after["done_count"] == 1

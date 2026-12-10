@@ -62,8 +62,8 @@ function liveState(overrides: Partial<LiveState> = {}): LiveState {
     phase: 'bidding',
     round: 'first',
     increment: 10,
-    timer_enabled: false,
-    timer_seconds: 30,
+    timer_enabled: true,
+    timer_seconds: 60,
     late_bid_reset_seconds: null,
     min_players: 0,
     max_players: 5,
@@ -72,6 +72,8 @@ function liveState(overrides: Partial<LiveState> = {}): LiveState {
     high_bid: null,
     next_amount: 100,
     sold_pending: false,
+    going_call: null,
+    ticker: [],
     bids: [],
     timer: { active: false, running: false, remaining_ms: null, ends_at_ms: null, server_time_ms: 1000 },
     players_left: 3,
@@ -141,10 +143,10 @@ describe('useAuctionSocket', () => {
     expect(FakeWebSocket.instances).toHaveLength(3)
     act(() => {
       latest().open()
-      latest().receive(sync({ phase: 'going_2' }))
+      latest().receive(sync({ phase: 'closed' }))
     })
     expect(result.current.status).toBe('open')
-    expect(result.current.live?.phase).toBe('going_2')
+    expect(result.current.live?.phase).toBe('closed')
   })
 
   it('stops for good when the server says the login is bad', () => {

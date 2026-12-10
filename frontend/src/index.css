@@ -21,3 +21,44 @@ body {
   @apply bg-slate-50 text-slate-900 antialiased;
   font-family: var(--font-sans);
 }
+
+/* Live ticker: the news strip scrolls right to left (the list is drawn twice for a seamless loop). */
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.ticker-track {
+  animation: ticker-scroll 40s linear infinite;
+}
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+/* Going 1 / 2 / 3 and SOLD pop in. */
+@keyframes going-pop {
+  0% {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.going-pop {
+  animation: going-pop 0.35s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track,
+  .going-pop {
+    animation: none;
+  }
+}

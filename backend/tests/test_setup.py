@@ -61,9 +61,7 @@ def test_admin_sets_every_rule(client, headers, auction_id) -> None:
         "theme": "retro",
         "starting_points": 5000,
         "increment": 25,
-        "timer_enabled": True,
         "timer_seconds": 20,
-        "late_bid_reset_seconds": 5,
         "min_players": 3,
         "max_players": 8,
         "tier_limits": {"A": 2, "B": 4},
@@ -73,8 +71,8 @@ def test_admin_sets_every_rule(client, headers, auction_id) -> None:
     out = res.json()
     assert {k: out[k] for k in body} == body
 
-    res = rules(client, headers, auction_id, {"late_bid_reset_seconds": None})
-    assert res.json()["late_bid_reset_seconds"] is None  # late bids add no time
+    res = rules(client, headers, auction_id, {"timer_seconds": None})
+    assert res.json()["timer_seconds"] == 20  # null leaves it as is
     assert res.json()["increment"] == 25  # untouched
 
 
@@ -82,7 +80,6 @@ def test_admin_sets_every_rule(client, headers, auction_id) -> None:
     ("body", "message"),
     [
         ({"min_players": 9, "max_players": 8}, "can't be more than the maximum"),
-        ({"timer_seconds": 10, "late_bid_reset_seconds": 15}, "can't be longer"),
         ({"max_players": 4, "tier_limits": {"A": 5}}, "more than the squad maximum"),
         ({"tier_limits": {"A": 1, " a ": 2}}, "listed twice"),
         ({"tier_limits": {"A": -1}}, "can't be negative"),
@@ -142,8 +139,8 @@ def test_auctioneer_changes_only_increment_and_timer(client, users, auction_id) 
     users.create_user("caller", "Caller", "2222", [Role.AUCTIONEER])
     h = auth_header(client, "caller", "2222")
     url = f"{API}/auctions/{auction_id}/bidding-settings"
-    res = client.patch(url, headers=h, json={"increment": 20, "timer_enabled": True})
-    assert res.status_code == 200 and res.json()["timer_enabled"] is True
+    res = client.patch(url, headers=h, json={"increment": 20, "timer_seconds": 45})
+    assert res.status_code == 200 and res.json()["timer_seconds"] == 45
     assert client.get(url, headers=h).json()["increment"] == 20
 
     assert client.patch(url, headers=h, json={"max_players": 3}).status_code == 422

@@ -7,6 +7,8 @@ import { useAuctionSounds } from '../../hooks/useAuctionSounds'
 import { themeOf, themeStyle } from '../../themes/themes'
 import { AuctionLobby } from '../../components/live/AuctionLobby'
 import { ChatPanel } from '../../components/live/ChatPanel'
+import { ClockBar, GoingCallBanner } from '../../components/live/GoingCall'
+import { LiveTicker } from '../../components/live/LiveTicker'
 import { ConnectionPill, LiveGate } from '../../components/live/LiveGate'
 import { PlayerFacts } from '../../components/live/PlayerFacts'
 import { PlayerPhoto } from '../../components/live/PlayerPhoto'
@@ -15,7 +17,7 @@ import {
   parseAuctionId,
   phaseInfo,
   points,
-  useCountdown,
+  useAuctionClock,
   useLastOutcome,
   useLiveAuction,
   type LiveAuction,
@@ -61,12 +63,13 @@ const TONE: Record<PhaseTone, string> = {
 }
 
 function Broadcast({ live, socket }: { live: LiveState; socket: LiveAuction }) {
-  const phase = phaseInfo(live)
-  const seconds = useCountdown(socket)
+  const clock = useAuctionClock(live, socket)
+  const seconds = clock.seconds
+  const phase = phaseInfo(live, clock.call)
   const outcome = useLastOutcome(live)
   const leader = live.high_bid ? live.teams.find((t) => t.id === live.high_bid?.team_id) : undefined
   const sold = live.teams.reduce((n, t) => n + t.players.filter((p) => !p.is_captain).length, 0)
-  const sound = useAuctionSounds(live, seconds)
+  const sound = useAuctionSounds(live, seconds, clock.call)
 
   return (
     <div className="mx-auto grid max-w-[1800px] gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -80,6 +83,8 @@ function Broadcast({ live, socket }: { live: LiveState; socket: LiveAuction }) {
             {sold} sold · {live.unsold_pool.length} unsold · {live.round === 'unsold' ? 'unsold round' : `${live.players_left} to go`}
           </span>
         </div>
+
+        <GoingCallBanner live={live} clock={clock} />
 
         <section
           aria-label="Player on stage"
@@ -103,6 +108,8 @@ function Broadcast({ live, socket }: { live: LiveState; socket: LiveAuction }) {
                     chipClass="rounded-full bg-white/10 px-3 py-1 font-semibold text-white"
                     labelClass="text-xs uppercase tracking-wider text-indigo-300"
                     valueClass="text-lg font-semibold text-white"
+                    skin="broadcast"
+                    detailsClass="rounded-full border border-fuchsia-300/60 px-3 py-1 font-semibold text-fuchsia-200 hover:bg-white/10"
                   />
                 </div>
               </div>
@@ -119,9 +126,12 @@ function Broadcast({ live, socket }: { live: LiveState; socket: LiveAuction }) {
                   <p className="mt-2 text-indigo-200">Waiting for the first bid</p>
                 )}
                 {seconds !== null && (
-                  <p aria-label="Time left" className={`mt-3 font-display text-4xl font-extrabold tabular-nums ${seconds <= 5 ? 'text-rose-300' : 'text-white'}`}>
-                    {seconds}s
-                  </p>
+                  <>
+                    <p aria-label="Time left" className={`mt-3 font-display text-4xl font-extrabold tabular-nums ${seconds <= 6 ? 'text-rose-300' : 'text-white'}`}>
+                      {seconds}s
+                    </p>
+                    <ClockBar clock={clock} className="mt-2" trackClass="bg-white/10" />
+                  </>
                 )}
               </div>
             </div>
@@ -149,7 +159,10 @@ function Broadcast({ live, socket }: { live: LiveState; socket: LiveAuction }) {
         <TeamPanel teams={live.teams} maxPlayers={live.max_players} skin="broadcast" layout="grid" highlightTeamId={live.high_bid?.team_id} title="Leaderboard: points left" />
       </div>
       <aside className="min-w-0">
-        <ChatPanel socket={socket} skin="broadcast" className="xl:sticky xl:top-4" heightClass="h-72 xl:h-[60vh]" />
+        <div className="space-y-5 xl:sticky xl:top-4">
+          <LiveTicker items={live.ticker} skin="broadcast" />
+          <ChatPanel socket={socket} skin="broadcast" heightClass="h-72 xl:h-[48vh]" />
+        </div>
       </aside>
     </div>
   )

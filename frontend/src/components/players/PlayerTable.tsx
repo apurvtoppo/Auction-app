@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 
 import type { PlayerEntry, PlayerStatus } from '../../api/players'
 import { points } from '../../hooks/useLiveAuction'
+import { PlayerDetailsButton } from '../live/PlayerDetailsDialog'
 import { SKINS, type SkinName } from '../live/skins'
 
 type Filter = 'all' | PlayerStatus
@@ -101,7 +102,13 @@ export function PlayerTable({
               )}
               <div className="min-w-0 flex-1">
                 <p className={`break-words font-semibold ${s.heading}`}>
-                  {p.name}
+                  <PlayerDetailsButton
+                    player={p}
+                    skin={skin}
+                    status={statusText(p)}
+                    label={p.name}
+                    className="text-left font-semibold underline decoration-current/30 underline-offset-4 hover:decoration-current"
+                  />
                   {p.is_captain && (
                     <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-bold ${s.chip}`} title="Captain">
                       C

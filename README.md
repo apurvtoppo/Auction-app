@@ -1,6 +1,6 @@
-# Mock Auction App
+# Cognizant Football League Auction
 
-Live mock auctions with Admin, Auctioneer, Bidder and Spectator views. Read `SPEC.md` for behaviour and `CLAUDE.md` for how the code is organised.
+Live mock football auctions with Admin, Auctioneer, Bidder and Spectator views. Read `SPEC.md` for behaviour and `CLAUDE.md` for how the code is organised.
 
 ## First run
 
@@ -27,11 +27,11 @@ npm run dev                   # http://localhost:5173 (proxies /api to :8000)
 
 ```bash
 cd backend
-python -m app.seed_demo           # admin + 5 demo users with known PINs, and a draft "Demo auction"
+python -m app.seed_demo           # admin + 5 demo users with known PINs, and a draft football demo auction (30 players)
 python -m app.seed_demo --reset   # delete the demo auction and build it again
 ```
 
-It creates 1 auctioneer, 3 bidders and 1 spectator, plus 10 players in tiers A/B/C and 3 teams. Logins and a step-by-step walk through SPEC.md section 10 are in [`docs/DRESS_REHEARSAL.md`](docs/DRESS_REHEARSAL.md). `sample_data/rehearsal_players.xlsx` is a 100-row import file with a few deliberate mistakes, so the validation report has something to show.
+It creates 1 auctioneer, 3 bidders and 1 spectator, plus 30 football players in tiers A/B/C and 3 teams. Logins and a step-by-step walk through SPEC.md section 10 are in [`docs/DRESS_REHEARSAL.md`](docs/DRESS_REHEARSAL.md). `sample_data/rehearsal_players.xlsx` is a 100-row import file with a few deliberate mistakes, so the validation report has something to show.
 
 ## Public test link
 
@@ -101,6 +101,6 @@ The frontend uses `useAuctionSocket(auctionId)` (auto-reconnect with backoff). O
 ## Themes, sounds and bots
 
 - **Themes** (Classic, IPL-style, Quiz-show, Retro-arcade) are picked by the admin on the auction's Rules card and reach the auctioneer, bidder and spectator screens live. Each screen keeps its own layout; a theme re-tints the screen's colour families at the same lightness (`frontend/src/themes/`), and `src/test/themes.test.ts` checks WCAG contrast for every theme and screen.
-- **Sounds** are synthesised with Web Audio (no files): a fanfare on SOLD, a knock for each Going step and a tick in the last 5 seconds. The admin can switch them off per auction; each viewer can mute their own device.
-- **Simulate bidders** (admin live monitor) starts bots that bid for teams whose owner isn't connected. Every bot bid goes through the same checks as a person's bid (points, minimum-squad reserve, squad and tier caps). Bots never press Going or Sell.
+- **Sounds** are synthesised with Web Audio (no files): a fanfare on SOLD, a knock for each Going call in the clock's last 6 seconds and a tick in the last 5 seconds when nobody has bid. The admin can switch them off per auction; each viewer can mute their own device.
+- **Simulate bidders** (admin live monitor) starts bots that bid for teams whose owner isn't connected. Every bot bid goes through the same checks as a person's bid (points, minimum-squad reserve, squad and tier caps). Bots never press Sell or Unsold.
 - An existing `auction.db` gets new columns (such as `auctions.sounds_enabled`) added on start, so you don't need to delete it.

@@ -11,7 +11,6 @@ const ACTION_LABELS: Record<ControlAction, string> = {
   start_auction: 'Start auction',
   show_player: 'Show player',
   start_bid: 'Start bid',
-  going: 'Going',
   sell: 'Sell player',
   mark_unsold: 'Unsold',
   undo_last_bid: 'Undo bid',

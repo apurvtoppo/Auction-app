@@ -18,7 +18,7 @@ def test_seed_creates_a_ready_demo_auction(client: TestClient, db: Session, admi
     headers = auth_header(client, "admin", "1234")
     setup = client.get(f"/api/v1/auctions/{result.auction.id}/setup", headers=headers).json()
     assert setup["ready"], setup["checks"]
-    assert setup["player_count"] == 10
+    assert setup["player_count"] == 30
     assert [t["owner_name"] for t in setup["teams"]] == [
         "Bina (Bidder)",
         "Chetan (Bidder)",
@@ -36,7 +36,7 @@ def test_rerun_keeps_the_auction_and_reset_rebuilds_it(db: Session, admin) -> No
     rebuilt = DemoSeedService(db).run(reset=True)
     assert rebuilt.created
     assert len(AuctionRepository(db).find_by_name(DEMO_AUCTION_NAME)) == 1
-    assert len(rebuilt.auction.lots) == 10
+    assert len(rebuilt.auction.lots) == 30
 
 
 def test_rerun_puts_back_pins_and_roles(client: TestClient, db: Session, users, admin) -> None:

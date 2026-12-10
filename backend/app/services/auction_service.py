@@ -83,8 +83,8 @@ class AuctionService:
         auction = self.get(auction_id)
         changes = data.model_dump(exclude_unset=True)
         apply_to_teams = bool(changes.pop("apply_points_to_all_teams", False))
-        for key in [k for k, v in changes.items() if v is None and k != "late_bid_reset_seconds"]:
-            del changes[key]  # null means "leave as is", except for the late-bid reset
+        for key in [k for k, v in changes.items() if v is None]:
+            del changes[key]  # null means "leave as is"
         self._check_status(auction, changes, apply_to_teams)
         if "name" in changes:
             changes["name"] = changes["name"].strip()
@@ -100,7 +100,7 @@ class AuctionService:
         """Auctioneer (or admin) edit of the increment and the timer."""
         auction = self.get(auction_id)
         changes = data.model_dump(exclude_unset=True)
-        for key in [k for k, v in changes.items() if v is None and k != "late_bid_reset_seconds"]:
+        for key in [k for k, v in changes.items() if v is None]:
             del changes[key]
         if auction.status == AuctionStatus.COMPLETED:
             raise ConflictError("This auction has ended, so its settings can't change.")
@@ -129,8 +129,7 @@ class AuctionService:
         if new_increment != auction.increment and auction.phase != AuctionPhase.IDLE:
             raise ConflictError("The increment can be changed between players, not during one.")
         timer_changed = any(
-            k in changes and changes[k] != getattr(auction, k)
-            for k in ("timer_enabled", "timer_seconds")
+            k in changes and changes[k] != getattr(auction, k) for k in ("timer_seconds",)
         )
         if timer_changed and auction.phase != AuctionPhase.IDLE:
             raise ConflictError("The timer can be changed between players, not during one.")
@@ -139,13 +138,6 @@ class AuctionService:
         if min_players > max_players:
             raise ServiceError(
                 f"Minimum players ({min_players}) can't be more than the maximum ({max_players})."
-            )
-        timer_seconds = changes.get("timer_seconds", auction.timer_seconds)
-        reset = changes.get("late_bid_reset_seconds", auction.late_bid_reset_seconds)
-        if reset is not None and reset > timer_seconds:
-            raise ServiceError(
-                f"The late-bid reset ({reset} s) can't be longer "
-                f"than the timer ({timer_seconds} s)."
             )
         if "tier_limits" in changes:
             changes["tier_limits"] = clean_tier_limits(changes["tier_limits"], max_players)

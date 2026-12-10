@@ -14,10 +14,7 @@ export interface Draft {
   startingPoints: string
   applyToTeams: boolean
   increment: string
-  timerEnabled: boolean
   timerSeconds: string
-  lateReset: boolean
-  lateResetSeconds: string
   minPlayers: string
   maxPlayers: string
   tiers: TierRow[]
@@ -38,10 +35,7 @@ export function draftFrom(a: AuctionRules): Draft {
     startingPoints: String(a.starting_points),
     applyToTeams: false,
     increment: String(a.increment),
-    timerEnabled: a.timer_enabled,
     timerSeconds: String(a.timer_seconds),
-    lateReset: a.late_bid_reset_seconds !== null,
-    lateResetSeconds: String(a.late_bid_reset_seconds ?? 5),
     minPlayers: String(a.min_players),
     maxPlayers: String(a.max_players),
     tiers: Object.entries(a.tier_limits).map(([name, limit]) => ({ key: newTierKey(), name, limit: String(limit) })),
@@ -62,8 +56,6 @@ export function buildRulesUpdate(a: AuctionRules, d: Draft): RulesUpdate | strin
   for (const [field, value] of Object.entries(numbers)) {
     if (Number.isNaN(value)) return `${field.replace('_', ' ')} must be a whole number.`
   }
-  const late = d.lateReset ? whole(d.lateResetSeconds) : null
-  if (Number.isNaN(late)) return 'Late-bid reset must be a whole number of seconds.'
   const tiers: Record<string, number> = {}
   for (const row of d.tiers) {
     const name = row.name.trim()
@@ -83,9 +75,7 @@ export function buildRulesUpdate(a: AuctionRules, d: Draft): RulesUpdate | strin
     update.apply_points_to_all_teams = true
   }
   if (numbers.increment !== a.increment) update.increment = numbers.increment
-  if (d.timerEnabled !== a.timer_enabled) update.timer_enabled = d.timerEnabled
   if (numbers.timer_seconds !== a.timer_seconds) update.timer_seconds = numbers.timer_seconds
-  if (late !== a.late_bid_reset_seconds) update.late_bid_reset_seconds = late
   if (numbers.min_players !== a.min_players) update.min_players = numbers.min_players
   if (numbers.max_players !== a.max_players) update.max_players = numbers.max_players
   if (JSON.stringify(tiers) !== JSON.stringify(a.tier_limits)) update.tier_limits = tiers
