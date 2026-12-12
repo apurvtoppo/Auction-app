@@ -12,6 +12,7 @@ from app.repositories.auction_repository import AuctionRepository, LotRepository
 from app.schemas.auction import PlayerCreate, PlayerUpdate
 from app.schemas.lobby import AuctionSummary, PlayerList, PlayerListEntry
 from app.services.errors import ConflictError, NotFoundError, ServiceError
+from app.services.player_order_service import first_round
 from app.services.player_rules import ATTRIBUTE_MAX, resolve_tier
 
 
@@ -39,6 +40,17 @@ class PlayerService:
         team_names = (
             {t.id: t.name for t in self.teams.list_for_auction(auction_id)} if self.teams else {}
         )
+        lots = self.lots.list_for_auction(auction_id)
+        rnd = first_round(auction, lots)
+        order_no = {e.lot.id: n for n, e in enumerate(rnd.order, start=1)}
+        left_out = rnd.left_out_ids()
+
+        def sort_key(lot: Lot) -> tuple[int, int, int]:
+            # play order first, then players left out, then captains (never auctioned)
+            if lot.id in order_no:
+                return (0, order_no[lot.id], 0)
+            return (1 if lot.id in left_out else 2, lot.position, lot.id)
+
         entries = [
             PlayerListEntry(
                 id=lot.id,
@@ -54,8 +66,10 @@ class PlayerService:
                 sold_team_name=team_names.get(lot.sold_team_id) if lot.sold_team_id else None,
                 sold_points=lot.sold_points,
                 photo_url=lot.photo_url,
+                order_no=order_no.get(lot.id),
+                left_out=lot.id in left_out,
             )
-            for lot in self.lots.list_for_auction(auction_id)
+            for lot in sorted(lots, key=sort_key)
         ]
         return PlayerList(auction=AuctionSummary.model_validate(auction), players=entries)
 

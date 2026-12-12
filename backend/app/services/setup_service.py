@@ -1,9 +1,9 @@
 """The admin's auction setup page: rules, teams and players in one view, plus readiness checks."""
 
-from app.models.auction import LotStatus
 from app.repositories.auction_repository import LotRepository
 from app.schemas.auction import AuctionOut, AuctionSetup, PlayerOut, SetupCheck, TeamOut
 from app.services.auction_service import AuctionService
+from app.services.player_order_service import first_round
 from app.services.team_service import TeamService
 
 
@@ -21,7 +21,7 @@ class SetupService:
         players = self.lots.list_for_auction(auction_id)
         captains = [p for p in players if p.is_captain]
         unassigned = [p for p in captains if p.sold_team_id is None]
-        to_auction = [p for p in players if not p.is_captain and p.status == LotStatus.AVAILABLE]
+        to_auction = [e.lot for e in first_round(auction, players).pending]
         tiers: dict[str, int] = {}
         for p in players:
             if p.tier:

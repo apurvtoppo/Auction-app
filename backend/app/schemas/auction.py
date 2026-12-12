@@ -274,6 +274,27 @@ AuctionSetup.model_rebuild()
 
 OrderGroupBy = Literal["none", "tier", "category"]
 OrderWithin = Literal["entry", "random"]
+OrderPick = Literal["random", "manual"]
+
+
+class OrderBlockIn(BaseModel):
+    """One tier block: `count` players from `tier`, drawn at random or hand-picked
+    (`player_ids`, in the order they come up; the count is then the number picked)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tier: str = Field(min_length=1, max_length=60)
+    count: int = Field(default=1, ge=1, le=10_000)
+    pick: OrderPick = "random"
+    player_ids: list[int] = Field(default_factory=list, max_length=10_000)
+
+
+class OrderBlockOut(BaseModel):
+    tier: str
+    count: int
+    pick: OrderPick
+    player_ids: list[int]
+    found: int  # players the block really has (a tier can run short)
 
 
 class PlayerOrderUpdate(BaseModel):
@@ -284,6 +305,9 @@ class PlayerOrderUpdate(BaseModel):
     group_by: OrderGroupBy | None = None
     groups: list[str] | None = Field(default=None, max_length=100)
     within: OrderWithin | None = None
+    blocks: list[OrderBlockIn] | None = Field(default=None, max_length=100)
+    # Players in the first round; null = every player. Send it to change it.
+    total: int | None = None
     reshuffle: bool = False
 
 
@@ -297,9 +321,11 @@ class OrderPlayer(BaseModel):
 
 
 class OrderGroup(BaseModel):
-    """One group in play order. `name` is "" for players with no tier/category."""
+    """One group in play order. `name` is "" for players with no tier/category. `block` is
+    the 1-based tier block number, or None for players after the blocks."""
 
     name: str
+    block: int | None = None
     players: list[OrderPlayer]
 
 
@@ -309,5 +335,9 @@ class PlayerOrderOut(BaseModel):
     group_by: OrderGroupBy
     groups: list[str]
     within: OrderWithin
+    blocks: list[OrderBlockOut]
+    total: int | None
+    player_count: int  # players who can be auctioned (captains left out)
     upcoming: list[OrderGroup]
+    left_out: list[OrderPlayer]  # not in the first round because of `total`
     done_count: int

@@ -94,6 +94,14 @@ class Auction(Base):
     # "entry" (list order) or "random" (a stable shuffle from `order_seed`) inside each group.
     order_within: Mapped[str] = mapped_column(String(20), default="entry", server_default="entry")
     order_seed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Tier blocks that run first, in order (SPEC 4.8): [{"tier": "B", "count": 5,
+    # "pick": "random" | "manual", "player_ids": [..]}]. Players in no block follow, ordered
+    # by the settings above.
+    order_blocks: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, default=list, server_default="[]"
+    )
+    # How many players come up in the first round (None = all of them).
+    order_total: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     # ----- live state, owned by the server (services/live_auction_service.py) -----
     phase: Mapped[AuctionPhase] = mapped_column(

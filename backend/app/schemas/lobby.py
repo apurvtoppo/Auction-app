@@ -31,10 +31,13 @@ class PlayerListEntry(BaseModel):
     sold_team_name: str | None
     sold_points: int | None
     photo_url: str | None = None
+    # 1-based place in the first-round order (SPEC 4.8); None for captains and players left out.
+    order_no: int | None = None
+    left_out: bool = False  # not in the first round: past the total number of players
 
 
 class PlayerList(BaseModel):
-    """Every player in one auction, in auction order."""
+    """Every player in one auction, in the play order the admin or auctioneer set."""
 
     auction: AuctionSummary
     players: list[PlayerListEntry]
