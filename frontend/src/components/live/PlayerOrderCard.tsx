@@ -5,12 +5,14 @@ import { errorText } from '../../api/errors'
 import {
   getPlayerOrder,
   updatePlayerOrder,
+  type OrderGroup,
   type OrderGroupBy,
   type OrderWithin,
   type PlayerOrder,
   type PlayerOrderUpdate,
 } from '../../api/playerOrder'
 import { SKINS, type SkinName } from './skins'
+import { TierPlanEditor } from './TierPlanEditor'
 
 const GROUP_BY: { id: OrderGroupBy; label: string }[] = [
   { id: 'none', label: 'No groups' },
@@ -22,15 +24,21 @@ const WITHIN: { id: OrderWithin; label: string }[] = [
   { id: 'random', label: 'Random' },
 ]
 
-function groupTitle(order: PlayerOrder, name: string): string {
+function groupTitle(order: PlayerOrder, name: string, group?: OrderGroup): string {
+  if (group && group.block !== null) {
+    const block = order.blocks[group.block - 1]
+    const how = block?.pick === 'manual' ? 'hand-picked' : 'random'
+    return `Block ${group.block} · Tier ${name} · ${how}`
+  }
   if (order.group_by === 'none') return 'All players'
   if (!name) return order.group_by === 'tier' ? 'No tier' : 'No category'
   return order.group_by === 'tier' ? `Tier ${name}` : name
 }
 
 /**
- * Admin and auctioneer: how players come up in the first round. Group them by tier or
- * category, put the groups in order, and choose entry order or random inside each group.
+ * Admin and auctioneer: how players come up in the first round. First an optional tier plan
+ * (blocks of N players from a tier, random or hand-picked) and a total number of players;
+ * then everyone else, grouped by tier or category, in entry order or random inside each group.
  * The preview is the server's own order, so it is exactly what Show next player will do.
  */
 export function PlayerOrderCard({ auctionId, skin, refreshKey }: { auctionId: number; skin: SkinName; refreshKey?: string }) {
@@ -59,7 +67,8 @@ export function PlayerOrderCard({ auctionId, skin, refreshKey }: { auctionId: nu
     )
 
   const o = order.data
-  const named = o.upcoming.map((g) => g.name).filter(Boolean)
+  const named = o.upcoming.filter((g) => g.block === null).map((g) => g.name).filter(Boolean)
+  const hasBlocks = o.blocks.length > 0
   const move = (index: number, by: -1 | 1) => {
     const next = [...named]
     const [item] = next.splice(index, 1)
@@ -73,11 +82,14 @@ export function PlayerOrderCard({ auctionId, skin, refreshKey }: { auctionId: nu
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className={`font-display text-lg font-extrabold ${s.heading}`}>Player order</h2>
         <span className={`text-xs ${s.muted}`}>
-          {left} to come · {o.done_count} done or captains
+          {left} to come · {o.done_count} done{o.left_out.length > 0 && ` · ${o.left_out.length} left out`}
         </span>
       </div>
 
+      <TierPlanEditor order={o} skin={skin} saving={save.isPending} onSave={(body) => save.mutate(body)} />
+
       <div className="space-y-3">
+        {hasBlocks && <h3 className={`text-sm font-bold uppercase tracking-wide ${s.heading}`}>Then everyone else</h3>}
         <div role="group" aria-label="Group players" className="flex flex-wrap gap-1.5">
           {GROUP_BY.map((g) => (
             <button key={g.id} type="button" aria-pressed={o.group_by === g.id} disabled={save.isPending} className={chip(o.group_by === g.id)} onClick={() => save.mutate({ group_by: g.id })}>
@@ -91,7 +103,7 @@ export function PlayerOrderCard({ auctionId, skin, refreshKey }: { auctionId: nu
               {w.label}
             </button>
           ))}
-          {o.within === 'random' && (
+          {(o.within === 'random' || o.blocks.some((b) => b.pick === 'random')) && (
             <button type="button" disabled={save.isPending} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${s.ghostButton}`} onClick={() => save.mutate({ reshuffle: true })}>
               🔀 Shuffle again
             </button>
@@ -111,14 +123,14 @@ export function PlayerOrderCard({ auctionId, skin, refreshKey }: { auctionId: nu
       ) : (
         <ol className="max-h-96 space-y-3 overflow-y-auto pr-1" aria-label="Coming up">
           {o.upcoming.map((g) => {
-            const index = named.indexOf(g.name)
+            const index = g.block === null ? named.indexOf(g.name) : -1
             return (
-              <li key={g.name || '(none)'}>
+              <li key={`${g.block ?? 'rest'}-${g.name || '(none)'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className={`text-sm font-bold uppercase tracking-wide ${s.heading}`}>
-                    {groupTitle(o, g.name)} <span className={`font-medium normal-case ${s.muted}`}>· {g.players.length}</span>
+                    {groupTitle(o, g.name, g)} <span className={`font-medium normal-case ${s.muted}`}>· {g.players.length}</span>
                   </h3>
-                  {o.group_by !== 'none' && g.name && named.length > 1 && (
+                  {g.block === null && o.group_by !== 'none' && g.name && named.length > 1 && (
                     <span className="flex gap-1">
                       <button type="button" aria-label={`Move ${groupTitle(o, g.name)} earlier`} disabled={index === 0 || save.isPending} className={`rounded-md px-2 py-0.5 disabled:opacity-30 ${s.ghostButton}`} onClick={() => move(index, -1)}>
                         ↑
@@ -140,6 +152,20 @@ export function PlayerOrderCard({ auctionId, skin, refreshKey }: { auctionId: nu
             )
           })}
         </ol>
+      )}
+      {o.left_out.length > 0 && (
+        <div>
+          <h3 className={`text-sm font-bold uppercase tracking-wide ${s.heading}`}>
+            Not in this auction <span className={`font-medium normal-case ${s.muted}`}>· {o.left_out.length}</span>
+          </h3>
+          <ol className={`mt-1 flex flex-wrap gap-1.5 text-sm ${s.muted}`}>
+            {o.left_out.map((p) => (
+              <li key={p.id} className="rounded-md border border-dashed border-current/40 px-2 py-0.5 line-through decoration-current/40">
+                {p.name}
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
     </section>
   )

@@ -18,7 +18,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 function statusText(p: PlayerEntry): string {
   switch (p.status) {
     case 'available':
-      return 'Not yet up'
+      return p.left_out ? 'Not in this auction' : 'Not yet up'
     case 'in_play':
       return 'On stage now'
     case 'unsold':
@@ -27,6 +27,11 @@ function statusText(p: PlayerEntry): string {
       if (p.is_captain && p.sold_points === 0) return `Captain of ${p.sold_team_name ?? 'a team'}`
       return `Sold to ${p.sold_team_name ?? 'a team'} for ${points(p.sold_points ?? 0)}`
   }
+}
+
+function ordinal(n: number): string {
+  const tail = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
+  return `${n}${tail}`
 }
 
 function matches(p: PlayerEntry, filter: Filter, query: string): boolean {
@@ -85,6 +90,9 @@ export function PlayerTable({
         </div>
       </div>
 
+      {players.some((p) => p.order_no) && (
+        <p className={`text-xs ${s.muted}`}>Listed in play order: #1 comes up first.</p>
+      )}
       {players.length === 0 && <p className={s.muted}>No players yet. The admin adds or imports them.</p>}
       {players.length > 0 && shown.length === 0 && <p className={s.muted}>No players match.</p>}
 
@@ -92,7 +100,12 @@ export function PlayerTable({
         {shown.map((p) => (
           <li key={p.id} className={`py-2.5 ${s.row}`}>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className={`w-7 shrink-0 text-right text-xs tabular-nums ${s.muted}`}>{p.position}</span>
+              <span
+                className={`w-8 shrink-0 text-right text-xs font-semibold tabular-nums ${s.muted}`}
+                title={p.order_no ? `Comes up ${ordinal(p.order_no)}` : p.is_captain ? 'Captain, not auctioned' : 'Not in this auction'}
+              >
+                {p.order_no ? `#${p.order_no}` : '–'}
+              </span>
               {p.photo_url ? (
                 <img src={p.photo_url} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full bg-black/10 object-cover object-top" />
               ) : (
@@ -100,7 +113,7 @@ export function PlayerTable({
                   {p.name.trim().charAt(0).toUpperCase()}
                 </span>
               )}
-              <div className="min-w-0 flex-1">
+              <div className="min-w-[10rem] flex-1">
                 <p className={`break-words font-semibold ${s.heading}`}>
                   <PlayerDetailsButton
                     player={p}
@@ -120,7 +133,7 @@ export function PlayerTable({
                 </p>
               </div>
               <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.status === 'sold' ? s.button : s.chip}`}
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.status === 'sold' ? s.button : s.chip} ${p.left_out ? 'line-through decoration-current/50' : ''}`}
                 data-status={p.status}
               >
                 {statusText(p)}

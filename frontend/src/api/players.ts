@@ -19,10 +19,15 @@ export interface PlayerEntry {
   sold_team_id: number | null
   sold_team_name: string | null
   sold_points: number | null
+  /** 1-based place in the first-round play order; null for captains and players left out. */
+  order_no?: number | null
+  /** Not in this auction: past the total number of players the admin or auctioneer set. */
+  left_out?: boolean
 }
 
 export interface PlayerList {
   auction: AuctionSummary
+  /** In play order (SPEC 4.8): first-round order, then players left out, then captains. */
   players: PlayerEntry[]
 }
 

@@ -43,8 +43,7 @@ from app.services.bot_service import BotBidder
 from app.services.clock import Clock
 from app.services.errors import ConflictError, NotFoundError, ServiceError
 from app.services.formation import position_of
-from app.services.player_order import flat_order
-from app.services.player_order_service import next_player
+from app.services.player_order_service import first_round, next_player
 from app.services.ticker import TickerKind, TickerLog
 
 ON_STAGE = frozenset(
@@ -410,7 +409,7 @@ class LiveAuctionService:
                 ends_at_ms=auction.timer_ends_at_ms,
                 server_time_ms=now,
             ),
-            players_left=sum(1 for p in players if self._first_round_pending(p)),
+            players_left=len(first_round(auction, players).pending),
             unsold_pool=[
                 PlayerOut.model_validate(p) for p in players if p.status == LotStatus.UNSOLD
             ],
@@ -480,15 +479,8 @@ class LiveAuctionService:
         """The next players in the first-round order. Empty in the unsold round."""
         if auction.unsold_round:
             return []
-        pending = [p for p in players if self._first_round_pending(p)]
-        order = flat_order(
-            pending,
-            auction.order_group_by,
-            auction.order_groups or [],
-            auction.order_within,
-            auction.order_seed,
-        )
-        return order[: self.UPCOMING_COUNT]
+        pending = first_round(auction, players).pending
+        return [e.lot for e in pending[: self.UPCOMING_COUNT]]
 
     @staticmethod
     def _to_come_by_position(players: list[Lot]) -> dict[str, int]:
@@ -538,7 +530,7 @@ class LiveAuctionService:
         if auction.unsold_round:
             return "The unsold round is already open."
         players = self.lots.list_for_auction(auction.id)
-        if any(self._first_round_pending(p) for p in players):
+        if first_round(auction, players).pending:
             return "Some players haven't been up yet. Finish the first round first."
         if not any(p.status == LotStatus.UNSOLD for p in players):
             return "There are no unsold players."

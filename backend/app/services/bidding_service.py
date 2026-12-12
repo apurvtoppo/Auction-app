@@ -27,6 +27,7 @@ from app.schemas.live import BidEligibility
 from app.services import auction_timer
 from app.services.clock import Clock
 from app.services.errors import ConflictError, ForbiddenError, NotFoundError, ServiceError
+from app.services.player_order_service import first_round
 from app.services.squad_rules import squad_block_reason
 
 OPEN_PHASES = frozenset({AuctionPhase.BIDDING, AuctionPhase.GOING_1, AuctionPhase.GOING_2})
@@ -204,10 +205,12 @@ class BiddingService:
 
     def lowest_base_to_come(self, auction: Auction) -> int:
         """Lowest base points among players not yet sold and not on stage (0 if none)."""
+        lots = self.lots.list_for_auction(auction.id)
+        left_out = first_round(auction, lots).left_out_ids()
         bases = [
             p.base_points
-            for p in self.lots.list_for_auction(auction.id)
-            if p.status in STILL_TO_COME and not p.is_captain
+            for p in lots
+            if p.status in STILL_TO_COME and not p.is_captain and p.id not in left_out
         ]
         return min(bases, default=0)
 

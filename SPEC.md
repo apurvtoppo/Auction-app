@@ -1,5 +1,6 @@
-# Cognizant Football League Auction: Product Spec (v1.7)
+# Cognizant Football League Auction: Product Spec (v1.8)
 
+> v1.8 (12 Dec 2026): a **tier plan** for the player order (section 4.8): the admin or auctioneer lines up tier blocks that come first (which tier, how many players, picked at random or by hand) and can set the total number of players in the auction. The player list shows that play order to everyone.
 > v1.7 (10 Dec 2026): a **Squads** button in the top bar for bidders, the auctioneer and spectators shows every team's squad pitch side by side (view only); bidders also flip their squad pitch to any rival; spectators get the Players list too.
 > v1.6 (10 Dec 2026): a full-width bidder screen for PCs (section 6.1), with a formation each team picks for its squad pitch. The side size follows the admin's minimum squad; the rest of the maximum squad are substitutes.
 > v1.5 (10 Dec 2026): the app is the **Cognizant Football League Auction**, and all sample and demo data is football (30 demo players). Every player is on a **60-second clock** that restarts on each bid; the last 6 seconds show Going 1, Going 2, Going 3, then SOLD (the Going button is gone). Sell player and Unsold work at any time. A pop-up shows all of a player's details, and a live ticker sits above the chat.
@@ -87,6 +88,13 @@ A web app to run the **Cognizant Football League Auction**: a fun, live mock auc
   - **Groups:** no groups, **by tier**, or **by category**. With groups, they set the order of the groups (for example tier A first, then B, then C). Players with no tier or category come last.
   - **Inside each group:** **entry order** (the order players were added or imported) or **random**. A random order is drawn once and shown in advance; "Shuffle again" draws a new one.
 - The admin's setup page, the admin live monitor and the auctioneer stage show the upcoming players in that order. A change applies from the next "Show next player"; captains are never in the list.
+- **Tier plan (runs first):** the Admin or the Auctioneer can line up **tier blocks**, in any order. Each block is one tier and a number of players, for example: tier B, 5 players; then tier A, 10 players; then tier C, 8 players. The same tier can appear in more than one block, and a player never comes up twice.
+  - Each block's players are either **drawn at random** from that tier (drawn once and shown in advance, like the random order above; "Shuffle again" draws again) or **hand-picked** by the Admin or Auctioneer, who also sets their order. A random block skips players that any block picked by hand.
+  - If a tier has fewer players left than its block asks for, the block takes what is left and the screen says so.
+  - Players in no block come after the blocks, in the group and inside-group order above.
+- **Number of players:** the Admin or the Auctioneer can set how many players come up in the first round (for example 40 of 50), or leave it at all players. Players past that number are **not in this auction**: they are not shown on stage and don't count as players still to come. Players already up always count towards the number.
+- The plan can change at any time, also during the auction; it applies from the next "Show next player".
+- **Everyone sees the order:** the player list (admin Players section and the Players button for the Auctioneer, Bidders and Spectators) lists players in play order, numbered #1, #2, ...; players not in this auction come next, marked "Not in this auction", then captains.
 - The unsold round is unchanged: the Auctioneer picks each player.
 
 ### 4.9 Pictures: player photos and team logos
